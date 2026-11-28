@@ -10,7 +10,7 @@ from .decision_loss import aligned_response_logits
 from .scoring import score_response
 
 
-def make_inputs(processor, item, strategy='', device='cpu', *, append_strategy=False, include_image=True, assistant_prefix=''):
+def make_inputs(processor, item, strategy='', device='cpu', *, append_strategy=False, include_image=True, assistant_prefix='', black_image=False):
     config = yaml.safe_load((Path(__file__).parent / 'prompts.yaml').read_text())
     question = re.sub(r'<image(?:[_ ]?\d+)?>', '', item['question']).strip()
     text = Environment(undefined=StrictUndefined, autoescape=False).from_string(config['canonical_user']).render(question=question, strategy='' if append_strategy else strategy)
@@ -19,7 +19,7 @@ def make_inputs(processor, item, strategy='', device='cpu', *, append_strategy=F
     content = [{'type': 'text', 'text': text}]
     if include_image:
         with Image.open(item['image']) as source:
-            image = source.convert('RGB')
+            image = Image.new('RGB', source.size) if black_image else source.convert('RGB')
         content.insert(0, {'type': 'image', 'image': image})
     messages = [{'role': 'system', 'content': config['system']}, {'role': 'user', 'content': content}]
     prompt = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True) + assistant_prefix

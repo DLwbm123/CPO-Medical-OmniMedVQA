@@ -1,0 +1,24 @@
+{
+  "seed": 100,
+  "checkpoints": {
+    "base": "models/base",
+    "medbook_start": "gpu56_development_20261108/stage1/model",
+    "v3_pathvqa": "series_20261127/run10/s2/model",
+    "gspo_pathvqa": "series_20261127/run11/s2/model",
+    "v3_slake": "series_20261127/run10/s3/model",
+    "gspo_slake": "series_20261127/run11/s3/model"
+  },
+  "validation_binary_counts": {"pathvqa": 3125, "slake": 358},
+  "black_input": "same dimensions as the original RGB image",
+  "score": "fp32 selected yes/no logits at the fixed assistant prefix",
+  "kl_direction": "policy_to_reference",
+  "pathvqa_boundary_checkpoints": ["v3_pathvqa", "gspo_pathvqa"],
+  "min_black_kl": 0.2,
+  "min_black_yes_fraction": 0.9,
+  "max_reference_black_mean_p_yes": 0.8,
+  "card_lanes": [["base", "v3_pathvqa", "v3_slake"], ["medbook_start", "gspo_pathvqa", "gspo_slake"]],
+  "minimum_free_mib": 16000,
+  "projected_wall_limit_seconds": 72000,
+  "max_wall_seconds": 82800,
+  "output_guard_bytes": 2000000000
+}
