@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import time
 
@@ -55,7 +56,10 @@ def evaluate(out, cfg, lane):
         if len(rows) != expected or len({x['id'] for x in rows}) != expected:
             raise ValueError(f'{task} binary validation cohort changed')
         cohorts[task] = rows
-    checkpoints = cfg['card_lanes'][lane]
+    assigned = os.environ.get('V31_PENDING_CHECKPOINTS')
+    checkpoints = assigned.split(',') if assigned else cfg['card_lanes'][lane]
+    if not set(checkpoints)<=cfg['checkpoints'].keys():
+        raise ValueError('pending scoring includes an unregistered checkpoint')
     total = len(checkpoints)*sum(map(len,cohorts.values()))
     start, seen = time.monotonic(), 0
     for name in checkpoints:
@@ -127,6 +131,9 @@ def main():
     if os.environ.get('PHASE') == 'evaluate':
         evaluate(out,cfg,int(os.environ['LANE']))
         return
+    if os.environ.get('V31_RESUME_FROM'):
+        resume(out,cfg,Path(os.environ['V31_RESUME_FROM']))
+        return
     clock = {'started':time.time()}
     clock['deadline'] = clock['started']+cfg['max_wall_seconds']
     with (out/'clock.json').open('x') as stream:
@@ -148,6 +155,45 @@ def main():
         write_json(out/'progress.json',{'phase':'inference','state':stage['reason']})
         raise SystemExit(1)
     aggregate(out,cfg)
+    write_json(out/'progress.json',{'phase':'completed','state':'awaiting_step1'})
+
+
+def resume(out,cfg,original):
+    clock = json.loads((original/'clock.json').read_text())
+    write_json(out/'clock.json',clock)
+    write_json(out/'progress.json',{'phase':'waiting_for_retained_gpu5_lane'})
+    while True:
+        state = json.loads((original/'manual_stop.json').read_text())
+        if state['gpu5'] != 'running':
+            break
+        if time.time() >= clock['deadline']:
+            raise RuntimeError('the retained lane exceeded its original deadline')
+        time.sleep(10)
+    if state['gpu5'] != 'worker_exit':
+        raise RuntimeError('the retained lane exited at a resource limit')
+    private = out/'private'
+    private.mkdir(mode=0o700)
+    for name in cfg['checkpoints']:
+        item = original/'private'/f'{name}.json'
+        if item.is_file():
+            shutil.copyfile(item,private/item.name)
+    pending = [k for k in cfg['checkpoints'] if not (private/f'{k}.json').exists()]
+    write_json(out/'progress.json',{'phase':'inference','pending':pending,'gpu':5})
+    if pending:
+        memory = ['nvidia-smi','-i','5','--query-gpu=memory.free','--format=csv,noheader,nounits']
+        while int(subprocess.check_output(memory,text=True)) < cfg['minimum_free_mib']:
+            if time.time() >= clock['deadline']:
+                raise RuntimeError('GPU 5 could not resume within the original deadline')
+            time.sleep(15)
+        workers = [{'MODULE':'clinical_pact.v31_step0','PHASE':'evaluate','LANE':'0','CUDA_VISIBLE_DEVICES':'5',
+                    'V31_PENDING_CHECKPOINTS':','.join(pending)}]
+        stage = run_workers(out,cfg,0,workers,clock['deadline'])
+        write_json(out/'status.json',stage)
+        if stage['reason']!='completed':
+            write_json(out/'progress.json',{'phase':'inference','state':stage['reason']})
+            raise SystemExit(1)
+    aggregate(out,cfg)
+    write_json(out/'status.json',{'reason':'completed','reused_checkpoints':len(cfg['checkpoints'])-len(pending)})
     write_json(out/'progress.json',{'phase':'completed','state':'awaiting_step1'})
 
 
