@@ -1,14 +1,15 @@
-"""Dispatch the frozen v3.1 gates on the two assigned single-card lanes."""
+"""Resume the preregistered v3.1 gates on GPU 5, with matched dual-card fallback."""
+from datetime import datetime
+import json
 import os
 from pathlib import Path
-import socket
 import subprocess
 import time
 
 from .score_retained_checkpoints import write_json
-from .supervise_semantic_replay import BOOTSTRAP, run_workers
-from .v31_metrics import (first_seed_gate, main_gate, paired_retention, read, run_metrics,
-                          step1_decision, step1_metrics)
+from .supervise_semantic_replay import BOOTSTRAP
+from .v31_metrics import (controller_probe, first_seed_gate, main_gate, paired_retention, read,
+                          run_metrics, step1_decision, step1_metrics, write_step1_report)
 
 
 def memory_cards(cards, required):
@@ -18,20 +19,32 @@ def memory_cards(cards, required):
     return all(free.get(card,0)>=needed for card,needed in zip(cards,required,strict=True))
 
 
-def port_number():
-    with socket.socket() as listener:
-        listener.bind(('127.0.0.1',0))
-        return str(listener.getsockname()[1])
+class TrialFailure(RuntimeError):
+    def __init__(self, phase, folder):
+        super().__init__(f'{phase} did not complete for {folder.name}')
+        self.folder = folder
+
+    def is_oom(self):
+        return any('out of memory' in p.read_text(errors='replace').lower() for p in self.folder.glob('p*_w*.log'))
 
 
 def dispatch(out):
     root = Path(os.environ['ROOT'])
     step0_run = Path(os.environ['V31_STEP0_OUT'])
-    cards = os.environ['GPU_ASSIGNMENT'].split(',')
-    if cards != ['5','3']:
-        raise ValueError('this queue is authorized only on physical GPUs 5 and 3')
     step1 = read(out/'v31_step1_protocol.json')
     main = read(out/'v31_main_protocol.json')
+    overnight = read(out/'v31_overnight_protocol.json')
+    registration = read(out/'registration.json')
+    cards = os.environ['GPU_ASSIGNMENT'].split(',')
+    if cards != overnight['gpu_order'] or cards != ['5','4']:
+        raise ValueError('this queue is authorized only on GPU 5, with GPU 4 for dual-card fallback')
+    registered = datetime.fromisoformat(registration['publicly_verified_at'])
+    cutoff = datetime.fromisoformat(overnight['registration_cutoff_asia_shanghai'])
+    timely = registered < cutoff and registration['no_original_step1_result_at_publication']
+    projection = read(Path(os.environ['V31_PROJECTION_RECEIPT']))
+    if projection['world_size']!=2 or not any(row['anchor_before_projection']
+                 and row['max_abs_error']==0 for row in projection['cases']):
+        raise ValueError('require the verified padded two-rank projection receipt')
 
     def mark(phase, **values):
         write_json(out/'progress.json',{'phase':phase,**values})
@@ -41,74 +54,7 @@ def dispatch(out):
         write_json(out/'status.json',result)
         mark('completed',outcome=outcome)
 
-    def wait_cards(phase, devices, needed):
-        deadline = time.time()+4*3600
-        while not memory_cards(devices,needed):
-            mark(phase,state='waiting_for_memory',cards=devices,minimum_free_mib=needed)
-            if time.time()>=deadline:
-                raise RuntimeError(f'{phase} could not acquire the required memory')
-            time.sleep(30)
-
-    def profile(name, seed, *, mode, anchor, kl, stage=3, smoke=False, **options):
-        overrides = {**main,'seed':seed,'mode':mode,'stop_stage':stage,'v31':True,
-                     'r1_beta':step1['kl_beta'] if kl else 0.,
-                     'enable_blind_anchor':anchor,'blind_reference':ref,
-                     'minimum_free_mib':65000 if kl else 60000,**options}
-        if smoke:
-            overrides.update(updates=step1['acceptance_steps'],v31_acceptance=True,
-                             max_wall_seconds=3600,output_guard_bytes=2_000_000_000)
-        return name,overrides
-
-    tests = out/'check'
-    proof = tests/'projection_check.json'
-    if not proof.exists():
-        tests.mkdir()
-        wait_cards('projection_padding_check',cards,[3000,3000])
-        mark('projection_padding_check',state='running')
-        test_workers = [dict(MODULE='clinical_pact.projection_check',OUT=str(tests),CUDA_VISIBLE_DEVICES=','.join(cards),
-                             RANK=str(rank),LOCAL_RANK=str(rank),WORLD_SIZE='2',MASTER_ADDR='127.0.0.1')
-                        for rank in range(len(cards))]
-        port = port_number()
-        for worker in test_workers:
-            worker['MASTER_PORT'] = port
-        test_clock = out/'projection_clock.json'
-        if not test_clock.exists():
-            started = time.time()
-            write_json(test_clock,{'started':started,'deadline':started+1800})
-        test_status=run_workers(tests,{'output_guard_bytes':100_000_000},0,test_workers,read(test_clock)['deadline'])
-        write_json(tests/'status.json',test_status)
-    if read(tests/'status.json')['reason']!='completed' or not proof.exists():
-        raise RuntimeError('the actual two-rank padding and projection check did not pass')
-    receipt=read(proof)
-    if receipt['world_size']!=2 or not any(row['anchor_before_projection'] for row in receipt['cases']):
-        raise RuntimeError('projection receipt does not cover the required anchor case')
-
-    def launch(phase, jobs, devices):
-        wait_cards(phase,devices,[spec['minimum_free_mib'] for _,spec in jobs])
-        running = []
-        for (name,spec),card in zip(jobs,devices,strict=True):
-            folder = out/name
-            for sub in ('cache','private'):
-                (folder/sub).mkdir(parents=True)
-            write_json(folder/'protocol.json',spec)
-            env = {**os.environ,'OUT':str(folder),'CUDA_VISIBLE_DEVICES':card,'MODULE':'clinical_pact.supervise_v3'}
-            for k in ('HF_HOME','TMPDIR','TRITON_CACHE_DIR','TORCH_EXTENSIONS_DIR'):
-                env[k] = str(folder/'cache')
-            with (folder/'launcher.log').open('x') as stream:
-                process = subprocess.Popen(['python','-c',BOOTSTRAP],cwd=folder,env=env,
-                            start_new_session=True,stdout=stream,stderr=subprocess.STDOUT)
-            (folder/'launcher.pid').write_text(str(process.pid)+'\n')
-            running.append((process,folder))
-        mark(phase,state='running',runs=[folder.name for _,folder in running])
-        for process,folder in running:
-            code=process.wait()
-            state=folder/'status.json'
-            if code or not state.is_file() or read(state)['reason']!='completed':
-                raise RuntimeError(f'{phase} did not complete for {folder.name}')
-        return [folder for _,folder in running]
-
     mark('waiting_for_step0')
-    clock = read(step0_run/'clock.json')
     while not (step0_run/'v31_step0_result.json').is_file():
         state = step0_run/'status.json'
         if state.exists() and read(state)['reason']!='completed':
@@ -116,63 +62,164 @@ def dispatch(out):
         pid = (step0_run/'launcher.pid').read_text().strip()
         if not Path(f'/proc/{pid}/cwd').exists():
             raise RuntimeError('Step 0 exited without a verified aggregate')
-        if time.time()>=clock['deadline']:
+        if time.time()>=read(step0_run/'clock.json')['deadline']:
             raise RuntimeError('Step 0 exceeded its original time limit')
         time.sleep(15)
     step0 = read(step0_run/'v31_step0_result.json')
     decision = step0['decision']
     arms = [a for a in step1['arms'] if a!='anchor' or decision['run_anchor']]
+    if timely:
+        arms.append('papo')
     ref = decision['reference']
 
-    acceptance = [
-        profile('s0',100,mode='v31',anchor=decision['run_anchor'],kl=not decision['run_anchor'],stage=2,smoke=True),
-        profile('s1',100,mode='no_memory',anchor=False,kl=True,stage=2,smoke=True)
-    ]
-    receipts=launch('real_model_acceptance',acceptance,cards)
-    first=receipts[0]
-    memory=read(first/'s2'/'audit.json')['audits'][0]['tasks']['medbook']
-    if memory['audit_only']['flips'] or memory['replay']['flips']:
-        raise RuntimeError('step-zero memory partitions do not preserve their original decisions')
-    if decision['run_anchor'] and ref=='stage_start' and read(first/'s2'/'blind_initial_audit.json')['audited_blind_kl']!=0.:
-        raise RuntimeError('nonzero blind KL at the stage start')
-    peaks = [max(max(r['peak_reserved_bytes']) for r in read(folder/'s2'/'timing.json'))/2**20 for folder in receipts]
-    write_json(out/'acceptance.json',{'single_gpu_peak_mib':peaks,'memory_at_step_zero':memory,
-                                       'projection_padding':receipt['fisher']['parameter_padding']})
-    all_v31_mem=max(60000,int(peaks[0])+512)
-    kl_mem=max(65000,int(peaks[1])+512)
+    def profile(seed, *, mode, arm='none', dual=False, stage=3, smoke=False, **options):
+        kl=arm=='kl'
+        spec = {**main,'seed':seed,'mode':mode,'stop_stage':stage,'v31':True,'single_gpu':not dual,
+                'r1_beta':step1['kl_beta'] if kl else 0.,'enable_blind_anchor':arm=='anchor',
+                'blind_reference':ref,'papo':overnight['papo'] if arm=='papo' else None,
+                'minimum_free_mib':47000 if dual else (65000 if kl or arm=='papo' else 60000),
+                **options}
+        if smoke:
+            spec.update(updates=step1['acceptance_steps'],v31_acceptance=True,
+                        max_wall_seconds=3600,output_guard_bytes=2_000_000_000)
+        return spec
 
-    candidates = [profile('s2' if a=='anchor' else 's3',100,mode='no_memory',anchor=a=='anchor',kl=a=='kl',
-                          stage=2,minimum_free_mib=all_v31_mem if a=='anchor' else kl_mem) for a in arms]
-    jobs=launch('step1_training',candidates,cards[:len(candidates)])
-    reports={a:step1_metrics(folder,step1) for a,folder in zip(arms,jobs,strict=True)}
-    old=step0['tasks']['pathvqa']['gspo_pathvqa']
-    route=step1_decision(reports,step1)
-    write_json(out/'v31_step1_result.json',{'arms':reports,'matched_existing_gspo_binary':old,'route':route})
+    def launch(phase, name, spec):
+        devices=cards[:1] if spec['single_gpu'] else cards
+        needed=[spec['minimum_free_mib']]*len(devices)
+        waiting_until=time.time()+4*3600
+        while not memory_cards(devices,needed):
+            mark(phase,state='waiting_for_memory',run=name,cards=devices,minimum_free_mib=needed)
+            if time.time()>=waiting_until:
+                raise RuntimeError(f'{phase} could not acquire the required memory')
+            time.sleep(30)
+        folder=out/name
+        for sub in ('cache','private'):
+            (folder/sub).mkdir(parents=True)
+        write_json(folder/'protocol.json',spec)
+        env={**os.environ,'OUT':str(folder),'CUDA_VISIBLE_DEVICES':','.join(devices),
+             'MODULE':'clinical_pact.supervise_v3'}
+        for key in ('HF_HOME','TMPDIR','TRITON_CACHE_DIR','TORCH_EXTENSIONS_DIR'):
+            env[key]=str(folder/'cache')
+        with (folder/'launcher.log').open('x') as stream:
+            process=subprocess.Popen(['python','-c',BOOTSTRAP],cwd=folder,env=env,
+                      start_new_session=True,stdout=stream,stderr=subprocess.STDOUT)
+        (folder/'launcher.pid').write_text(str(process.pid)+'\n')
+        mark(phase,state='running',run=name,cards=devices)
+        code=process.wait()
+        state=folder/'status.json'
+        if code or not state.is_file() or read(state)['reason']!='completed':
+            raise TrialFailure(phase,folder)
+        return folder
+
+    def acceptance(dual):
+        prefix='d' if dual else 's'
+        measured={}
+        checks=[('kl','no_memory'),('anchor' if decision['run_anchor'] else 'none','v31')]
+        if timely:
+            checks.append(('papo','no_memory'))
+        for index,(arm,mode) in enumerate(checks):
+            spec=profile(100,mode=mode,arm=arm,dual=dual,stage=2,smoke=True,record_yes_audit=True)
+            if dual and (out/f's{index}'/'clock.json').is_file():
+                spec['original_clock']=f's{index}/clock.json'
+            run=launch('real_model_acceptance',f'{prefix}{index}',spec)
+            rows=read(run/'s2'/'timing.json')
+            if len(rows)!=step1['acceptance_steps']:
+                raise RuntimeError('the optimizer acceptance did not complete three steps')
+            measured[arm]={'peak_reserved_mib':max(max(r['peak_reserved_bytes']) for r in rows)/2**20,
+                           'step_seconds':[r['seconds'] for r in rows]}
+            if mode=='v31':
+                checks_at_zero=read(run/'s2'/'audit.json')['audits'][0]['tasks']['medbook']
+                for key in ('audit_only','replay'):
+                    if checks_at_zero[key]['flips']:
+                        raise RuntimeError('the step-zero memory audit did not reproduce the boundary')
+                if arm=='anchor':
+                    audit=read(run/'s2'/'blind_initial_audit.json')
+                    if ref=='stage_start' and audit['audited_blind_kl']!=0.:
+                        raise RuntimeError('nonzero blind KL at the stage start')
+                    measured[arm]['blind_initial_audit']=audit
+        return measured
+
+    def run_controller():
+        probe=overnight['control_probe']
+        historical=root/probe['historical_run']
+        try:
+            trial=launch('controller_probe','c0',profile(probe['seed'],mode='v31',start_stage=3,
+                  controller_historical_run=str(historical),stage3_checkpoint=str(historical/'s2'/'model')))
+            controller_probe(out,trial,root/probe['historical_semantic_evaluation'],step0,probe)
+        except (RuntimeError,ValueError,OSError) as error:
+            write_json(out/'controller_probe_failure.json',{'type':type(error).__name__,'message':str(error)})
+
+    try:
+        dual=False
+        try:
+            measured=acceptance(dual)
+        except TrialFailure as error:
+            if not error.is_oom():
+                raise
+            write_json(out/'dual_fallback.json',{'reason':'verified_single_gpu_out_of_memory','trial':error.folder.name})
+            dual=True
+            measured=acceptance(dual)
+        write_json(out/'acceptance.json',{'cards':cards if dual else cards[:1],'measurements':measured})
+
+        def reserve(spec, key):
+            if key in measured:
+                peak=int(measured[key]['peak_reserved_mib'])
+                spec['minimum_free_mib']=max(spec['minimum_free_mib'],peak+384)
+            return spec
+
+        reports={}
+        for index,arm in enumerate(arms):
+            spec=reserve(profile(100,mode='no_memory',arm=arm,dual=dual,stage=2,record_yes_audit=True),arm)
+            folder=launch('step1_training',f't{index}',spec)
+            reports[arm]=step1_metrics(folder,step1)
+            audit_rows=[json.loads(line) for line in (folder/'s2'/'audit.jsonl').read_text().splitlines()]
+            reports[arm]['yes_audits']=[{'step':r['step'],**audit} for r in audit_rows
+                if (audit:=r.get('yes_audit') or
+                   (r['blind'] if r.get('blind') and 'real_yes_fraction' in r['blind'] else None))]
+            if arm=='papo':
+                reports[arm]['papo_updates']=[{'step':r['step'],**r['papo']} for r in audit_rows if r.get('papo')]
+            write_json(out/'v31_step1_partial.json',reports)
+        route=step1_decision(reports,step1,overnight if timely else None)
+        report={'arms':reports,'route':route,'matched_existing_gspo_binary':step0['tasks']['pathvqa']['gspo_pathvqa'],
+                'amendment_eligible':timely,'excluded_arms':sorted(set(['kl','anchor','papo'])-set(arms)),
+                'cards':cards if dual else cards[:1],'papo_step4_baseline':route!='papo',
+                'r1_beta':step1['kl_beta'] if route=='kl' else 0.,'module_b':route if route in ('papo','anchor') else None}
+        write_json(out/'v31_step1_result.json',report)
+        write_step1_report(out,report)
+    finally:
+        run_controller()
+
     if route=='stop':
         complete('step1_failed',route=route)
         return
 
-    pairs={}
-    uses_anchor=route=='anchor'
     uses_kl=route=='kl'
-    if uses_kl and decision['run_anchor']:
-        combined = profile('s4',100,mode='v31',anchor=False,kl=True,stage=2,smoke=True)
-        folder = launch('main_combined_memory_check',[combined],cards[:1])[0]
-        peak = max(max(r['peak_reserved_bytes']) for r in read(folder/'s2'/'timing.json'))/2**20
-        all_v31_mem = max(all_v31_mem,int(peak)+512)
-        write_json(out/'combined_memory_check.json',{'single_gpu_peak_mib':peak})
+    module_b=route in ('anchor','papo')
+    if route in ('kl','papo'):
+        try:
+            proof=launch('main_combined_memory_check','c1',profile(100,mode='v31',arm=route,dual=dual,stage=2,smoke=True))
+        except TrialFailure as error:
+            if dual or not error.is_oom():
+                raise
+            dual=True
+            spec=profile(100,mode='v31',arm=route,dual=True,stage=2,smoke=True,original_clock='c1/clock.json')
+            proof=launch('main_combined_memory_check','c2',spec)
+        rows=read(proof/'s2'/'timing.json')
+        measured['combined']={'peak_reserved_mib':max(max(r['peak_reserved_bytes']) for r in rows)/2**20,
+                              'step_seconds':[r['seconds'] for r in rows]}
+        write_json(out/'combined_memory_check.json',measured['combined'])
+    pairs={}
     for seed in main['seeds']:
-        method = profile(f'm{seed}',seed,mode='v31',anchor=uses_anchor,kl=uses_kl,
-                         minimum_free_mib=max(all_v31_mem,kl_mem) if uses_kl else all_v31_mem)
-        baseline = root/main['zero_kl_retained_baseline_seed100']
-        reused = not uses_kl and seed==100
-        if reused:
-            fitted=launch('step2_training',[method],cards[:1])[0]
-        else:
-            name=main['zero_kl_queued_baselines'].get(str(seed),f'b{seed}') if not uses_kl else f'b{seed}'
-            control=profile(name,seed,mode='no_memory',anchor=False,kl=uses_kl,
-                            minimum_free_mib=kl_mem if uses_kl else 60000)
-            fitted,baseline=launch('step2_training',[method,control],cards)
+        method=reserve(profile(seed,mode='v31',arm=route,dual=dual),'combined' if route!='anchor' else 'anchor')
+        fitted=launch('step2_training',f'm{seed}',method)
+        reused=not uses_kl and not dual and seed==100
+        baseline=root/main['zero_kl_retained_baseline_seed100']
+        if not reused:
+            name=main['zero_kl_queued_baselines'].get(str(seed),f'b{seed}') if not uses_kl and not dual else f'b{seed}'
+            control=reserve(profile(seed,mode='no_memory',arm='kl' if uses_kl else 'none',dual=dual),
+                            'kl' if uses_kl else 'none')
+            baseline=launch('step2_training',name,control)
         pairs[str(seed)]={'control':run_metrics(baseline,step0 if reused else None),
                           'method':run_metrics(fitted),'retention':paired_retention(baseline,fitted),
                           'shared_medbook_start':True}
@@ -183,21 +230,20 @@ def dispatch(out):
             if not gate['passed']:
                 complete('step2_first_seed_failed',route=route)
                 return
-    gate=main_gate(pairs,main,uses_anchor)
+    gate=main_gate(pairs,main,module_b)
     write_json(out/'v31_main_result.json',{'route':route,'pairs':pairs,'gate':gate})
     if not gate['passed']:
         complete('step2_failed',route=route)
         return
 
     outcome={'original_v3':run_metrics(root/main['historical_v3_semantic_rescore'],step0,'v3')}
-    for idx,label in enumerate(main['ablation_order']):
-        if label=='without_blind_anchor' and not uses_anchor:
+    for index,label in enumerate(main['ablation_order']):
+        if label=='without_blind_anchor' and not module_b:
             continue
-        job=profile(f'a{idx}',main['ablation_seed'],mode='v31',anchor=uses_anchor and label!='without_blind_anchor',
-                    kl=uses_kl,projection=label!='without_projection',
-                    control_from_replay=label=='without_audit_controller',
-                    minimum_free_mib=max(all_v31_mem,kl_mem) if uses_kl else all_v31_mem)
-        folder=launch('step3_ablation',[job],cards[:1])[0]
+        arm='none' if label=='without_blind_anchor' else route
+        spec=profile(main['ablation_seed'],mode='v31',arm=arm,dual=dual,projection=label!='without_projection',
+                    control_from_replay=label=='without_audit_controller')
+        folder=launch('step3_ablation',f'a{index}',spec)
         outcome[label]=run_metrics(folder)
         write_json(out/'v31_ablations_result.json',outcome)
     complete('step3_completed_step4_protocol_needed',route=route)
@@ -212,5 +258,5 @@ def main():
         raise
 
 
-if __name__ == '__main__':
+if __name__=='__main__':
     main()

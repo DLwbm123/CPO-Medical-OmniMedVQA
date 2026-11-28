@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import resource
+import shutil
 import socket
 import subprocess
 import time
@@ -86,7 +87,8 @@ def main():
 
     def train(stage):
         if p.get('enable_blind_anchor') and p['blind_reference']=='base':
-            if not launch('clinical_pact.blind_anchor',STAGE=str(stage)):
+            card=os.environ['CUDA_VISIBLE_DEVICES'].split(',')[0]
+            if not phase([dict(MODULE='clinical_pact.blind_anchor',CUDA_VISIBLE_DEVICES=card,STAGE=str(stage))]):
                 return False
         if p.get('fisher_tr'):
             if not launch('clinical_pact.fisher_boundary', STAGE=str(stage)):
@@ -103,8 +105,9 @@ def main():
         (dst/'private').mkdir(parents=True)
         source = reference/'stage1/model' if stage==1 else (retained_run or out)/f's{stage}'/'model'
         include = ['medbook','pathvqa','slake'][:stage]
+        evaluation_ranks = 1 if p.get('v31') else ranks
         evaluation = {'checkpoint':str(source.relative_to(root)), 'seed':100 if stage == 1 else p['seed'],
-                      'tasks':include,'probes':include[:2], 'worker_count':ranks,
+                      'tasks':include,'probes':include[:2], 'worker_count':evaluation_ranks,
                       'validation_sizes':p['validation_sizes'],'probe_sizes':p['probe_sizes']}
         if p.get('v31'):
             evaluation['validation_binary_counts'] = p['validation_binary_counts']
@@ -124,7 +127,9 @@ def main():
         if cache and restore_medbook_cache(cache, dst, signature):
             return True
         base = dict(MODULE='clinical_pact.v3_eval', EVAL_DIR=str(dst))
-        complete = phase([dict(base,RANK=str(rank)) for rank in range(ranks)]) and phase([base])
+        if p.get('v31'):
+            base['CUDA_VISIBLE_DEVICES'] = os.environ['CUDA_VISIBLE_DEVICES'].split(',')[0]
+        complete = phase([dict(base,RANK=str(rank)) for rank in range(evaluation_ranks)]) and phase([base])
         if complete and cache:
             save_medbook_cache(cache, dst, signature)
         return complete
@@ -134,6 +139,12 @@ def main():
         return
     if retained_run:
         complete = all(evaluate(stage) for stage in (1,2,3))
+    elif p.get('start_stage')==3:
+        if not p.get('v31') or not p.get('controller_historical_run') or not p.get('single_gpu'):
+            raise ValueError('the historical boundary probe has a frozen single-card profile')
+        historical = Path(p['controller_historical_run'])
+        shutil.copyfile(historical/'private'/'s2.json',out/'private'/'s2.json')
+        complete = train(3) and evaluate(3)
     else:
         valid = ((p.get('v31') and p.get('mode')=='no_memory')
                  or (ranks != 1 and not p.get('fisher_tr')) or launch('clinical_pact.projection_check'))

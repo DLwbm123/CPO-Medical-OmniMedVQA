@@ -15,6 +15,7 @@ from .data import load_split
 from .dev_stream import Images, reward, save_json
 from .fast_rollout import FirstStageRolloutTrainer
 from .gpu56_development import DevelopmentTrainer
+from .papo import PAPOMixin
 from .strategy_cycle import StrategyCycle
 
 
@@ -49,6 +50,10 @@ class FixedPromptControlTrainer(DevelopmentTrainer):
 
 class BlindAnchorControl(BlindAnchorMixin, FixedPromptControlTrainer):
     """Gold-reward GSPO with the blind-input constraint and no replay."""
+
+
+class PAPOControl(PAPOMixin, FixedPromptControlTrainer):
+    """Gold-reward GSPO with the image-masking perception loss."""
 
 
 def control_training_args(destination, updates=200, seed=100, *, single_gpu=False, kl_beta=0.):

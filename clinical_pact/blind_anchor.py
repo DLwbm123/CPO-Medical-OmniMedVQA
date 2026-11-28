@@ -61,8 +61,8 @@ def cache_reference(model, processor, closed, tokens, device):
 class BlindAnchorMixin:
     def __init__(self,*args,anchor_config,anchor_reference,anchor_dir,**kwargs):
         super().__init__(*args,**kwargs)
-        if self.accelerator.num_processes != 1 or self.args.steps_per_generation != 1:
-            raise ValueError('the frozen anchor requires the single-card, one-question microstep')
+        if self.accelerator.num_processes not in (1,2) or self.args.steps_per_generation != 1:
+            raise ValueError('the frozen anchor requires one question per microstep')
         self.anchor_cfg = anchor_config
         self.anchor_dir = anchor_dir
         self.anchor_reference_kind = anchor_reference
@@ -86,7 +86,8 @@ class BlindAnchorMixin:
         if self.anchor_reference_kind == 'stage_start':
             ref = cache_reference(model,self.pact_processor,self.anchor_closed.values(),
                                   self.anchor_tokens,self.accelerator.device)
-            write_json(path, {'ids':self.anchor_ids,'reference':'stage_start','log_probs':ref})
+            if self.accelerator.is_main_process:
+                write_json(path, {'ids':self.anchor_ids,'reference':'stage_start','log_probs':ref})
         elif self.anchor_reference_kind == 'base':
             payload = json.loads(path.read_text())
             if payload['ids'] != self.anchor_ids or payload['reference'] != 'base':
@@ -158,7 +159,8 @@ class AnchorAudit(TrainerCallback):
         model = t.model_wrapped
         t.prepare_anchor(model)
         t.anchor_audit_row = t.audit_anchor(model,0)
-        write_json(t.anchor_dir/'blind_initial_audit.json',t.anchor_audit_row)
+        if t.accelerator.is_main_process:
+            write_json(t.anchor_dir/'blind_initial_audit.json',t.anchor_audit_row)
 
     def on_step_end(self,args,state,control,**kwargs):
         t = self.trainer

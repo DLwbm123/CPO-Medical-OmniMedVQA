@@ -11,11 +11,12 @@ from torch.nn import functional as F
 from transformers import AutoProcessor, TrainerCallback, set_seed
 import yaml
 
-from .blind_anchor import BlindAnchorMixin
+from .blind_anchor import BlindAnchorMixin, binary_item, stream_rows
 from .data import load_split
 from .dev_stream import Images, reward
 from .dynamic_sampling import UniformGroup, uniform_rewards
-from .matched_controls import BlindAnchorControl, FixedPromptControlTrainer, control_training_args
+from .matched_controls import BlindAnchorControl, FixedPromptControlTrainer, PAPOControl, control_training_args
+from .papo import PAPOMixin
 from .score_retained_checkpoints import write_json
 from .shard_projection import combine_replay_gradient
 from .strategy_cycle import StrategyCycle
@@ -214,6 +215,15 @@ class V3Trainer(FixedPromptControlTrainer):
                         raise RuntimeError('new memory must reproduce every step-zero decision before any update')
         finally:
             model.train(mode)
+        if step==0 and self.spec.get('controller_historical_run'):
+            historical = Path(self.spec['controller_historical_run'])
+            prior=json.loads((historical/'private'/'s3.json').read_text())['records']
+            boundary=json.loads((historical/'s3'/'audit.json').read_text())['audits'][0]['tasks']
+            for kind in self.kinds:
+                replay, held = (audit[kind][k] for k in ('replay','audit_only'))
+                if (self.records[kind]!=prior[kind] or replay['flips']+held['flips']!=boundary[kind]['flips']
+                        or replay['n']+held['n']!=boundary[kind]['n']):
+                    raise RuntimeError(f'controller probe did not reproduce historical {kind} anchors')
         record = {'step':step, 'tasks':audit}
         if self.fisher:
             record['omega_f'] = self.fisher.apply(self.boundary_engine, audit=True)
@@ -296,10 +306,46 @@ class BlindAnchorV3(BlindAnchorMixin,V3Trainer):
     """Add the closed-question constraint to the new-task loss before projection."""
 
 
+class PAPOV3(PAPOMixin,V3Trainer):
+    """Add the perception loss to the new-task gradient before projection."""
+
+
 class V31Audit(TrainerCallback):
-    def __init__(self, trainer, destination):
+    def __init__(self, trainer, destination, protocol):
         self.trainer = trainer
         self.path = destination/'audit.jsonl'
+        self.questions = []
+        self.interval = protocol['blind_anchor']['audit_interval']
+        if not protocol.get('enable_blind_anchor') and protocol.get('record_yes_audit'):
+            cfg = protocol['blind_anchor']
+            count = cfg['stream_updates']*trainer.args.gradient_accumulation_steps
+            rows = stream_rows(trainer.train_dataset.rows,trainer._get_train_sampler(),count,trainer.num_generations)
+            self.questions = [r for r in rows if binary_item(r)][:cfg['audit_questions']]
+            if len(self.questions)!=cfg['audit_questions']:
+                raise ValueError('frozen yes/no audit has insufficient questions')
+            self.tokens=candidate_tokens(trainer.pact_processor.tokenizer,'pathvqa')
+
+    @torch.no_grad()
+    def yes_audit(self):
+        trainer = self.trainer
+        model=trainer.model_wrapped
+        mode=model.training
+        model.eval()
+        try:
+            counts = []
+            for black in (False,True):
+                count=sum(int(fp32_scores(model,trainer.pact_processor,row,trainer.accelerator.device,
+                                  self.tokens,black_image=black).argmax())==0 for row in self.questions)
+                counts.append(count/len(self.questions))
+            return {'n':len(self.questions),'real_yes_fraction':counts[0],'black_yes_fraction':counts[1]}
+        finally:
+            model.train(mode)
+
+    def on_train_begin(self,args,state,control,**kwargs):
+        if self.questions:
+            row = self.yes_audit()
+            if self.trainer.accelerator.is_main_process:
+                write_json(self.path.parent/'yes_initial_audit.json',row)
 
     def on_step_end(self,args,state,control,**kwargs):
         trainer = self.trainer
@@ -312,6 +358,10 @@ class V31Audit(TrainerCallback):
                'blind':getattr(trainer,'anchor_audit_row',None),
                'last_memory_audit':history[-1] if history else None,
                'projection_triggered':geometry[-1]['projection_triggered'] if geometry else False}
+        if self.questions and state.global_step%self.interval==0:
+            row['yes_audit'] = self.yes_audit()
+        if hasattr(trainer,'papo_stats'):
+            row['papo'] = trainer.papo_stats()
         if trainer.accelerator.is_main_process:
             with self.path.open('a') as stream:
                 stream.write(json.dumps(row)+'\n')
@@ -328,7 +378,7 @@ def main():
     dist.init_process_group('nccl')
     torch.set_float32_matmul_precision('highest')
     set_seed(protocol['seed'])
-    initial = reference/'stage1/model' if stage == 2 else out/'s2/model'
+    initial = reference/'stage1/model' if stage == 2 else Path(protocol.get('stage3_checkpoint',out/'s2/model'))
     processor = AutoProcessor.from_pretrained(root/'models/base', local_files_only=True,
                                              min_pixels=128*28*28, max_pixels=512*28*28)
     processor.tokenizer.padding_side = 'left'
@@ -345,16 +395,21 @@ def main():
                   train_dataset=Images(rows, templates), strategy_cycle=StrategyCycle(('', '')),
                   refresh_factory=None, processor=processor)
     blind = protocol.get('enable_blind_anchor',False)
+    papo = protocol.get('papo')
+    if blind and papo:
+        raise ValueError('the auxiliary perception arms are mutually exclusive')
     if blind:
         if protocol.get('dynamic_sampling') or protocol.get('batched_same_prompt_generation'):
             raise ValueError('the frozen current stream must remain unchanged')
         common.update(anchor_config=protocol['blind_anchor'],anchor_reference=protocol['blind_reference'],
                       anchor_dir=destination)
+    if papo:
+        common.update(papo_config=papo)
     if protocol.get('mode') == 'no_memory':
-        cls = BlindAnchorControl if blind else FixedPromptControlTrainer
+        cls = BlindAnchorControl if blind else PAPOControl if papo else FixedPromptControlTrainer
         trainer = cls(**common, old_records=[], control_arm='plain_gspo')
     else:
-        cls = BlindAnchorV3 if blind else V3Trainer
+        cls = BlindAnchorV3 if blind else PAPOV3 if papo else V3Trainer
         trainer = cls(**common, root=root, reference=reference, out=out, protocol=protocol, stage=stage)
     if kl_beta:
         ref = getattr(trainer.ref_model, 'module', trainer.ref_model)
@@ -364,7 +419,7 @@ def main():
     clock = json.loads((out/'clock.json').read_text())
     trainer.add_callback(StepTiming(destination, clock, protocol, stage))
     if protocol.get('v31'):
-        trainer.add_callback(V31Audit(trainer,destination))
+        trainer.add_callback(V31Audit(trainer,destination,protocol))
     trainer.train()
     omega = trainer.fisher.apply(trainer.boundary_engine, audit=True) if getattr(trainer, 'fisher', None) else None
     if not (protocol.get('memory_smoke') or protocol.get('v31_acceptance')):

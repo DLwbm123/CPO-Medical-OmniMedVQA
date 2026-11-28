@@ -38,7 +38,25 @@ def step1_metrics(run, cfg):
     return {**metric,'checks':checks,'passed':all(checks.values()),'validation':tasks}
 
 
-def step1_decision(arms, cfg):
+def step1_decision(arms, cfg, amendment=None):
+    if amendment is not None:
+        kl = arms['kl']
+        eligible = []
+        for key in ('anchor','papo'):
+            value=arms.get(key,{})
+            if value.get('passed') and (not kl['passed']
+                or value['balanced_accuracy']-kl['balanced_accuracy']+1e-12>=cfg['both_pass_anchor_min_balanced_accuracy_gain']
+                or value['image_dependence']-kl['image_dependence']+1e-12>=cfg['both_pass_anchor_min_image_dependence_gain']):
+                eligible.append(key)
+        if not eligible:
+            return 'kl' if kl['passed'] else 'stop'
+        if len(eligible)==1:
+            return eligible[0]
+        for metric in ('balanced_accuracy','image_dependence'):
+            delta=arms['anchor'][metric]-arms['papo'][metric]
+            if abs(delta)>amendment['tiebreak_band']+1e-12:
+                return 'anchor' if delta>0 else 'papo'
+        return 'anchor'
     anchor, kl = arms.get('anchor',{}),arms['kl']
     if anchor.get('passed'):
         stronger = (not kl['passed']
@@ -161,3 +179,76 @@ def main_gate(pairs, cfg, anchor):
     return {'passed':all(checks.values()),'checks':checks,'task_counts':task_counts,'rates':rates,
             'mcnemar_p':p_value,'acquisition_delta':acquisition,'image_dependence_delta':dependence,
             'final_macro_deltas':final,'seed_wins':wins}
+
+
+def write_step1_report(out, result):
+    lines=['# PACT-Med v3.1 Step 1',
+           '',f"去向为 `{result['route']}`。模块 B 为 `{result['module_b']}`，原生 KL 系数为 {result['r1_beta']}。",
+           '', '| 组 | PathVQA 平衡准确率 | 真实图 yes 比例 | PathVQA 短答 | MedBook 四序全对 | 图像依赖 | 通过 |',
+           '|---|---:|---:|---:|---:|---:|---|']
+    for name,row in result['arms'].items():
+        lines.append(f"| {name} | {row['balanced_accuracy']:.2%} | {row['yes_fraction']:.2%} | "
+                     f"{row['pathvqa_short_answer_accuracy']:.2%} | {row['medbook_all_four_correct']}/130 | "
+                     f"{row['image_dependence']*100:+.2f} pp | {row['passed']} |")
+    for name in result['excluded_arms']:
+        lines.append(f'\n`{name}` 按冻结的资格条件排除。')
+    lines.append('\n逐组四项判定及每 10 步的真实图与黑图 yes 比例见聚合 JSON。')
+    (out/'V31_STEP1_RESULT_ZH.md').write_text('\n'.join(lines)+'\n')
+
+
+def controller_probe(out, run, historical, step0, cfg):
+    from .score_retained_checkpoints import write_json
+
+    initial=decision_bits(historical,1,'medbook')
+    start=decision_bits(historical,2,'medbook')
+    old=decision_bits(historical,3,'medbook')
+    new=decision_bits(run,3,'medbook')
+    pairs=[(s,c,m) for i,s,c,m in zip(initial,start,old,new,strict=True) if i]
+    if len(pairs)!=cfg['medbook_common_eligible_n']:
+        raise ValueError('the historical 371-question probe changed')
+    changes={'initial_eligible':len(pairs),'still_correct_at_stage2':sum(x[0] for x in pairs),
+             'original_total_flips':sum(not c for _,c,_ in pairs),
+             'audit_control_total_flips':sum(not m for _,_,m in pairs),
+             'incremental_original_flips':sum(s and not c for s,c,_ in pairs),
+             'incremental_audit_control_flips':sum(s and not m for s,_,m in pairs),
+             'original_only_incremental_flips':sum(s and not c and m for s,c,m in pairs),
+             'audit_control_only_incremental_flips':sum(s and c and not m for s,c,m in pairs)}
+    train=read(run/'s3'/'training.json')
+    timings=read(run/'s3'/'timing.json')
+    native=stage_tasks(historical,3)
+    current=stage_tasks(run,3)
+    chosen=[r for r in train['gradient_geometry'] if r['coefficient']>0]
+    audits=[{'step':r['step'],'tasks':r['tasks']} for r in train['audits']]
+    tasks = {k:{'positive_audits':sum(r['tasks'][k]['weight']>0 for r in audits),
+                'first_positive_audit':next((r['step'] for r in audits if r['tasks'][k]['weight']>0),None)}
+             for k in ('medbook','pathvqa')}
+    difference=current['slake']['accuracy']-native['slake']['accuracy']
+    slake={'old_accuracy':native['slake']['accuracy'],'audit_control_accuracy':current['slake']['accuracy'],
+           'delta':difference,
+           'old_binary':step0['tasks']['slake']['v3_slake']['real']['balanced_accuracy'],
+           'audit_control_binary':current['slake']['forced_binary']['real']['balanced_accuracy']}
+    report={'scope':'independent_development_evidence','historical_medbook_audit_had_stage2_replay':True,
+            'medbook_probe':changes,'memory_subsets_at_final':memory_flips(run,3),
+            'slake':slake,'slake_drop_flag':difference < -cfg['slake_accuracy_drop_flag'],
+            'medbook_four_orders_correct':{'original':native['medbook']['all_four_orders_correct'],
+                    'audit_controller':current['medbook']['all_four_orders_correct']},
+            'controller':{'tasks':tasks,'positive_weight_updates':len(chosen),
+                    'first_positive_weight_update':chosen[0]['step']+1 if chosen else None,'audits':audits},
+            'projection_updates':sum(row['projection_triggered'] for row in train['gradient_geometry']),
+            'mean_step_seconds':mean(r['seconds'] for r in timings),'acceptance_gate':False}
+    write_json(out/'v31_controller_probe_result.json',report)
+    lines=['# SLAKE 审计集控制器检验','',
+           f"回放权重大于 0 的更新为 {len(chosen)}/{len(timings)}，首次出现于 {report['controller']['first_positive_weight_update']}。",
+           f"MedBook 预定 371 题中有 {changes['still_correct_at_stage2']} 题在阶段二仍正确。阶段三新翻转数为 "
+           f"{changes['incremental_original_flips']}（原版）和 {changes['incremental_audit_control_flips']}（审计驱动）。"
+           f"两组独有的新翻转数分别为 {changes['original_only_incremental_flips']} 和 {changes['audit_control_only_incremental_flips']}。",
+           f"SLAKE 自由生成准确率从 {slake['old_accuracy']:.2%} 变为 {slake['audit_control_accuracy']:.2%}，"
+           f"强制选择平衡准确率从 {slake['old_binary']:.2%} 变为 {slake['audit_control_binary']:.2%}。",
+           f"MedBook 四序全对为 {native['medbook']['all_four_orders_correct']} 和 {current['medbook']['all_four_orders_correct']}/130。"
+           f"冲突投影触发 {report['projection_updates']} 次，平均每步 {report['mean_step_seconds']:.1f} 秒。"]
+    if not chosen:
+        lines.append('回放权重始终为零。审计与未回放探针的实测翻转见聚合 JSON。')
+    if chosen and report['slake_drop_flag']:
+        lines.append('控制器被激活，SLAKE 自由生成准确率同时下降超过 3 个百分点。')
+    lines.append('\nMedBook 此次划入只审计子集的题，在历史第二阶段有被回放的可能。该检验只作为开发证据。')
+    (out/'V31_CONTROLLER_PROBE_RESULT_ZH.md').write_text('\n'.join(lines)+'\n')
