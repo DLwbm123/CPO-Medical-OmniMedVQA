@@ -41,23 +41,6 @@ def dispatch(out):
         write_json(out/'status.json',result)
         mark('completed',outcome=outcome)
 
-    mark('waiting_for_step0')
-    clock = read(step0_run/'clock.json')
-    while not (step0_run/'v31_step0_result.json').is_file():
-        state = step0_run/'status.json'
-        if state.exists() and read(state)['reason']!='completed':
-            raise RuntimeError('Step 0 failed')
-        pid = (step0_run/'launcher.pid').read_text().strip()
-        if not Path(f'/proc/{pid}/cwd').exists():
-            raise RuntimeError('Step 0 exited without a verified aggregate')
-        if time.time()>=clock['deadline']:
-            raise RuntimeError('Step 0 exceeded its original time limit')
-        time.sleep(15)
-    step0 = read(step0_run/'v31_step0_result.json')
-    decision = step0['decision']
-    arms = [a for a in step1['arms'] if a!='anchor' or decision['run_anchor']]
-    ref = decision['reference']
-
     def wait_cards(phase, devices, needed):
         deadline = time.time()+4*3600
         while not memory_cards(devices,needed):
@@ -118,6 +101,23 @@ def dispatch(out):
             if code or not state.is_file() or read(state)['reason']!='completed':
                 raise RuntimeError(f'{phase} did not complete for {folder.name}')
         return [folder for _,folder in running]
+
+    mark('waiting_for_step0')
+    clock = read(step0_run/'clock.json')
+    while not (step0_run/'v31_step0_result.json').is_file():
+        state = step0_run/'status.json'
+        if state.exists() and read(state)['reason']!='completed':
+            raise RuntimeError('Step 0 failed')
+        pid = (step0_run/'launcher.pid').read_text().strip()
+        if not Path(f'/proc/{pid}/cwd').exists():
+            raise RuntimeError('Step 0 exited without a verified aggregate')
+        if time.time()>=clock['deadline']:
+            raise RuntimeError('Step 0 exceeded its original time limit')
+        time.sleep(15)
+    step0 = read(step0_run/'v31_step0_result.json')
+    decision = step0['decision']
+    arms = [a for a in step1['arms'] if a!='anchor' or decision['run_anchor']]
+    ref = decision['reference']
 
     acceptance = [
         profile('s0',100,mode='v31',anchor=decision['run_anchor'],kl=False,stage=2,smoke=True),
