@@ -1,0 +1,28 @@
+{
+  "amends": "v31_step1_protocol.json",
+  "step0_unchanged": true,
+  "registration_cutoff_asia_shanghai": "2026-11-29T02:30:00+08:00",
+  "eligibility": "PAPO enters Step 1 only if this amendment was published before either original arm produced results and before the registration cutoff. An anchor excluded by Step 0 is recorded as ineligible.",
+  "papo": {"gamma":0.01,"eta1":0.03,"eta2":0.03,"mask_ratio":0.6,"patch":14,"gradient_branches":"both","measure_yes_every":10,"audit_questions":100},
+  "tiebreak_band": 0.01,
+  "anchor_preferred_if_tied": true,
+  "losing_papo_use": "step4_baseline",
+  "control_probe": {
+    "historical_run": "series_20261127/run10",
+    "historical_semantic_evaluation": "series_20261127/run13",
+    "seed": 100,
+    "start_stage": 3,
+    "stop_stage": 3,
+    "updates": 200,
+    "kl_beta": 0.0,
+    "audit_fraction": 0.3333333333333333,
+    "medbook_common_eligible_n": 371,
+    "slake_accuracy_drop_flag": 0.03,
+    "blocks_step2": false
+  },
+  "gpu_order": ["5", "4"],
+  "prefer_single_gpu": true,
+  "optional_seed101_requires_third_gpu": true,
+  "per_run_max_wall_seconds": 82800,
+  "per_run_projected_wall_limit_seconds": 72000
+}
