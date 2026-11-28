@@ -102,14 +102,20 @@ def main():
     coef = .2
     full = []
     per_rank = 8 // world
-    for sign, project in ((1,False),(-1,True),(1,True)):
+    for sign, project, anchor in ((1,False,False),(-1,True,False),(1,True,False),(-1,True,True)):
         x = torch.tensor([[1+rank,.5,2]], device=device, dtype=dtype)
+        anchor_x = torch.tensor([[1,.5,0]], device=device, dtype=dtype)
         views = [torch.tensor([[sign*(1+i+rank),1+i%3,.5*(i-2)]], device=device, dtype=dtype) for i in range(per_rank)]
         for micro in range(4):
             engine.set_gradient_accumulation_boundary(micro == 3)
-            engine.backward(engine(x).sum())
+            loss = engine(x).sum()
+            if anchor:
+                loss = loss+engine(anchor_x).sum()
+            engine.backward(loss)
 
         explicit_new = torch.cat(analytic_grad(weights,x))
+        if anchor:
+            explicit_new += torch.cat(analytic_grad(weights,anchor_x))
         explicit_mem = torch.stack([torch.cat(analytic_grad(weights,view)) for view in views]).mean(0)
         for g in (explicit_new,explicit_mem):
             dist.all_reduce(g)
@@ -125,7 +131,8 @@ def main():
         torch.testing.assert_close(outcome['memory_norm'],float(explicit_mem.norm()),rtol=2e-6,atol=5e-7)
         if outcome['projection_triggered'] != bool(correction):
             raise ValueError('known gradient geometry disagrees with the projection flag')
-        full.append({'conflict':sign<0,'projection':project,'max_abs_error':float((actual-expected).abs().max())})
+        full.append({'conflict':sign<0,'projection':project,'anchor_before_projection':anchor,
+                     'max_abs_error':float((actual-expected).abs().max())})
         engine.step()
     destination = Path(os.environ['OUT'])
     fisher = check_fisher(engine, params, weights, rank, world, dtype, destination)

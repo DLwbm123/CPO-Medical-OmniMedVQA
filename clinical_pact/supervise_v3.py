@@ -26,14 +26,15 @@ def retained_metrics(aggregate):
 def main():
     out, root, reference = (Path(os.environ[k]) for k in ('OUT','ROOT','REFERENCE'))
     p = json.loads((out/'protocol.json').read_text())
-    smoke = p.get('memory_smoke', False)
+    fisher_smoke = p.get('memory_smoke', False)
+    smoke = fisher_smoke or p.get('v31_acceptance',False)
     retained_run = out.parent/p['frozen_report_of'] if p.get('frozen_report_of') else None
     any_extension = any(p.get(k) for k in ('r1_beta','fisher_tr','dynamic_sampling','batched_same_prompt_generation'))
     if p.get('r1_alpha'):
         raise ValueError('R1 now uses r1_beta for the native KL loss')
     if p.get('mode') == 'no_memory' and any(p.get(k) for k in ('fisher_tr','dynamic_sampling')):
         raise ValueError('these extensions require the v3 training arm')
-    if smoke and (p['updates'] != 1 or not p.get('r1_beta') or not p.get('fisher_tr') or not p.get('fisher_gamma')):
+    if fisher_smoke and (p['updates'] != 1 or not p.get('r1_beta') or not p.get('fisher_tr') or not p.get('fisher_gamma')):
         raise ValueError('memory smoke requires one update with R1 and an explicit test-only Fisher gamma')
     if p.get('single_gpu') and p.get('r1_beta') and p.get('fisher_tr') and not smoke:
         receipt = out.parent/p['memory_smoke_receipt']
@@ -73,7 +74,8 @@ def main():
         available = subprocess.check_output(['nvidia-smi','--query-gpu=index,memory.free',
                                             '--format=csv,noheader,nounits'],text=True)
         free = {k.strip():int(v) for k,v in (line.split(',') for line in available.splitlines())}
-        if len(gpus)!=ranks or any(free[g]<60000 for g in gpus):
+        need = p.get('minimum_free_mib',60000) if module=='clinical_pact.v3_train' else (16000 if p.get('v31') else 60000)
+        if len(gpus)!=ranks or any(free[g]<need for g in gpus):
             history.append({'phase':len(history),'reason':'insufficient_free_memory'})
             return False
         with socket.socket() as sock:
@@ -83,6 +85,9 @@ def main():
         return phase([dict(base,RANK=str(rank),LOCAL_RANK=str(rank)) for rank in range(ranks)])
 
     def train(stage):
+        if p.get('enable_blind_anchor') and p['blind_reference']=='base':
+            if not launch('clinical_pact.blind_anchor',STAGE=str(stage)):
+                return False
         if p.get('fisher_tr'):
             if not launch('clinical_pact.fisher_boundary', STAGE=str(stage)):
                 return False
@@ -101,6 +106,10 @@ def main():
         evaluation = {'checkpoint':str(source.relative_to(root)), 'seed':100 if stage == 1 else p['seed'],
                       'tasks':include,'probes':include[:2], 'worker_count':ranks,
                       'validation_sizes':p['validation_sizes'],'probe_sizes':p['probe_sizes']}
+        if p.get('v31'):
+            evaluation['validation_binary_counts'] = p['validation_binary_counts']
+            if p.get('stop_stage') == 2:
+                evaluation['probes'] = []
         if stage > 1 and (any_extension or p.get('stage_kl_diagnostic')) and p.get('stage_kl_samples'):
             anchor = reference/'stage1/model' if stage == 2 else out/'s2/model'
             evaluation.update(kl_task=include[-1], kl_reference=str(anchor.relative_to(root)),
@@ -126,11 +135,14 @@ def main():
     if retained_run:
         complete = all(evaluate(stage) for stage in (1,2,3))
     else:
-        valid = (ranks != 1 and not p.get('fisher_tr')) or launch('clinical_pact.projection_check')
+        valid = ((p.get('v31') and p.get('mode')=='no_memory')
+                 or (ranks != 1 and not p.get('fisher_tr')) or launch('clinical_pact.projection_check'))
         complete = valid and train(2)
         if complete and not smoke:
-            complete = evaluate(2) and train(3) and evaluate(3) and evaluate(1)
-    if complete and not smoke:
+            complete = evaluate(2)
+            if complete and p.get('stop_stage',3)==3:
+                complete = train(3) and evaluate(3) and evaluate(1)
+    if complete and not smoke and p.get('stop_stage',3)==3 and not p.get('v31'):
         stages_summary(out,p,retained_run=retained_run)
     write_json(out/'status.json',{'reason':'completed' if complete else history[-1]['reason'],'phases':history})
 

@@ -9,8 +9,6 @@
     {"run":"run12","seed":100,"mode":"v3","r1_beta":0.04,"fisher_tr":true,"memory_smoke_receipt":"run14"}
   ],
   "queue": [
-    {"run":"run4","seed":101,"mode":"v3"},
-    {"run":"run5","seed":102,"mode":"v3"},
     {"run":"run6","seed":101,"mode":"no_memory"},
     {"run":"run7","seed":102,"mode":"no_memory"}
   ]

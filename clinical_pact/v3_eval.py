@@ -81,6 +81,7 @@ def evaluate(out, config, rank):
     model, processor = load_checkpoint(root/config['checkpoint'], rank, config['seed'])
     size = config['worker_count']
     precomputed = config.get('precomputed_tasks', {})
+    binary_counts = config.get('validation_binary_counts',{})
     result = {'validation': {}, 'decisions': {}}
     with torch.inference_mode():
         for task in config['tasks']:
@@ -91,6 +92,7 @@ def evaluate(out, config, rank):
                 raise ValueError('unexpected validation count')
             totals = Counter(n=0, correct=0, generated_tokens=0, eos_terminated=0)
             spec = candidate_tokens(processor.tokenizer, task) if task == 'medbook' else None
+            binary_tokens = candidate_tokens(processor.tokenizer,'pathvqa') if task in binary_counts else None
             for i, item in enumerate(items[rank::size], 1):
                 if task not in precomputed:
                     text, stats = generate_answer(model, processor, item, rank, 128)
@@ -108,6 +110,13 @@ def evaluate(out, config, rank):
                         totals[f'gold_{label}_pred_{answer}'] += 1
                     else:
                         totals.update(other_n=1, other_correct=stats['correct'])
+                if binary_tokens:
+                    label = normalize(item['answer'])
+                    if label in ('yes','no'):
+                        for view in ('real','black'):
+                            logits = fp32_scores(model,processor,item,rank,binary_tokens,black_image=view=='black')
+                            pred = ('yes','no')[int(logits.argmax())]
+                            totals[f'forced_{view}_{label}_{pred}'] += 1
                 if i % 250 == 0:
                     write_json(out/f'w{rank}_progress.json', {'task':task,'n':i})
             result['validation'][task] = dict(totals)
@@ -165,6 +174,20 @@ def aggregate(out, config):
             v['yes_no_accuracy'] = sum(v[f'gold_{gt}_pred_{gt}'] for gt in total)/sum(total.values())
             v['yes_no_balanced_accuracy'] = sum(v[f'gold_{gt}_pred_{gt}']/n for gt,n in total.items()) / 2
             v['predicted_yes_fraction'] = sum(v[f'gold_{gt}_pred_yes'] for gt in total)/sum(total.values())
+        if k in config.get('validation_binary_counts',{}) and k not in precomputed:
+            forced = {}
+            for view in ('real','black'):
+                labels = ('yes','no')
+                counts = {gt:sum(v[f'forced_{view}_{gt}_{p}'] for p in labels) for gt in labels}
+                n = sum(counts.values())
+                if n!=config['validation_binary_counts'][k] or not all(counts.values()):
+                    raise ValueError('forced-choice cohort differs from the frozen binary denominator')
+                recalls = {gt:v[f'forced_{view}_{gt}_{gt}']/counts[gt] for gt in labels}
+                forced[view] = {'n':n,'yes_recall':recalls['yes'],'no_recall':recalls['no'],
+                    'balanced_accuracy':sum(recalls.values())/2,
+                    'yes_fraction':sum(v[f'forced_{view}_{gt}_yes'] for gt in labels)/n}
+            v['forced_binary'] = forced
+            v['image_dependence'] = forced['real']['balanced_accuracy']-forced['black']['balanced_accuracy']
     for k, groups in decisions.items():
         for group, pairs in groups.items():
             ordered = sorted(pairs)

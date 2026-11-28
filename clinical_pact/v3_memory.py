@@ -40,6 +40,22 @@ def decision_views(items, kind, rotations=4):
     raise ValueError('unknown replay task')
 
 
+def split_records(records, width, fraction, seed):
+    """Split complete eligible questions, keeping all rotations together."""
+    if not fraction:
+        return records, []
+    if not 0 < fraction < 1 or len(records) % width:
+        raise ValueError('invalid question-level memory partition')
+    blocks = [records[i:i+width] for i in range(0,len(records),width)]
+    if len(blocks)<2 or any([r[0] for r in block]!=list(range(block[0][0],block[0][0]+width))
+                            or block[0][0]%width for block in blocks):
+        raise ValueError('eligible records must contain complete contiguous question views')
+    audit_count = min(len(blocks)-1,max(1,round(len(blocks)*fraction)))
+    auditor = set(random.Random(seed).sample(range(len(blocks)),audit_count))
+    return ([r for i,block in enumerate(blocks) if i not in auditor for r in block],
+            [r for i,block in enumerate(blocks) if i in auditor for r in block])
+
+
 def candidate_tokens(tokenizer, kind):
     labels = LABELS if kind == 'medbook' else ('yes', 'no')
     prefix = tokenizer.encode(PREFIX, add_special_tokens=False)

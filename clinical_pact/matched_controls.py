@@ -9,6 +9,7 @@ from transformers import AutoProcessor, set_seed
 from trl import GRPOConfig
 import yaml
 
+from .blind_anchor import BlindAnchorMixin
 from .core import TaskDualController
 from .data import load_split
 from .dev_stream import Images, reward, save_json
@@ -44,6 +45,10 @@ class FixedPromptControlTrainer(DevelopmentTrainer):
         # The historical adaptive stage used empty cards throughout. Controls
         # have fixed canonical prompts and never invoke strategy selection.
         return FirstStageRolloutTrainer._generate_and_score_completions(self, inputs)
+
+
+class BlindAnchorControl(BlindAnchorMixin, FixedPromptControlTrainer):
+    """Gold-reward GSPO with the blind-input constraint and no replay."""
 
 
 def control_training_args(destination, updates=200, seed=100, *, single_gpu=False, kl_beta=0.):

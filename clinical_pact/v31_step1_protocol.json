@@ -1,0 +1,23 @@
+{
+  "seed": 100,
+  "updates": 200,
+  "stop_stage": 2,
+  "single_gpu": true,
+  "control": "series_20261127/run11",
+  "arms": ["kl", "anchor"],
+  "kl_beta": 0.04,
+  "anchor_only_if_step0_passes": true,
+  "validation_binary_counts": {"pathvqa": 3125, "slake": 358},
+  "min_balanced_accuracy": 0.58,
+  "max_yes_fraction": 0.80,
+  "short_answer_control_accuracy": 0.0466,
+  "max_short_answer_drop": 0.01,
+  "medbook_control_all_four_correct": 58,
+  "max_medbook_correct_drop": 4,
+  "both_pass_anchor_min_balanced_accuracy_gain": 0.02,
+  "both_pass_anchor_min_image_dependence_gain": 0.02,
+  "acceptance_steps": 3,
+  "max_wall_seconds": 82800,
+  "projected_wall_limit_seconds": 72000,
+  "output_guard_bytes": 36000000000
+}

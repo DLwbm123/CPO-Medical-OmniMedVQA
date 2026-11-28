@@ -11,14 +11,15 @@ from torch.nn import functional as F
 from transformers import AutoProcessor, TrainerCallback, set_seed
 import yaml
 
+from .blind_anchor import BlindAnchorMixin
 from .data import load_split
 from .dev_stream import Images, reward
 from .dynamic_sampling import UniformGroup, uniform_rewards
-from .matched_controls import FixedPromptControlTrainer, control_training_args
+from .matched_controls import BlindAnchorControl, FixedPromptControlTrainer, control_training_args
 from .score_retained_checkpoints import write_json
 from .shard_projection import combine_replay_gradient
 from .strategy_cycle import StrategyCycle
-from .v3_memory import TASKS, candidate_tokens, decision_views, fp32_scores, margin, memory_pool
+from .v3_memory import TASKS, candidate_tokens, decision_views, fp32_scores, margin, memory_pool, split_records
 
 
 def anchored_margin_loss(current, initial, beta, anchored=True):
@@ -30,7 +31,7 @@ class StepTiming(TrainerCallback):
     def __init__(self, destination, clock, protocol, stage):
         self.path = destination/'timing.json'
         self.started = clock['started']
-        self.total_steps = protocol['updates'] * (4-stage)
+        self.total_steps = protocol['updates'] * (protocol.get('stop_stage',3)-stage+1)
         self.eval_reserve = 3600 if stage == 2 else 1800
         self.limit = protocol.get('projected_wall_limit_seconds', 72_000)
         self.rows = []
@@ -89,11 +90,14 @@ class V3Trainer(FixedPromptControlTrainer):
             pool, _ = memory_pool(root, reference, kind)
             self.pools[kind] = decision_views(pool, kind, rotations)
         self.records = {}
+        self.partitions = {}
         self.weights = dict.fromkeys(self.kinds, 0.0)
         if stage == 3:
             old = json.loads((out/'private'/'s2.json').read_text())
             self.records.update(old['records'])
             self.weights.update(old['weights'])
+            for kind in self.records:
+                self._partition(kind)
         self.cohort_summary = {}
         self.gradient_history = []
         self.initialized = False
@@ -157,8 +161,27 @@ class V3Trainer(FixedPromptControlTrainer):
                               for i in range(start, start+width)]
         if not self.records[kind]:
             raise ValueError('no correct positive-margin reference question in all required views')
+        self._partition(kind)
         self.cohort_summary[kind] = {'candidates': len(merged)//width,
                                      'questions': len(self.records[kind])//width, 'views': len(self.records[kind])}
+
+    def _partition(self, kind):
+        width = 4 if kind == 'medbook' and self.spec['rotations'] else 1
+        seed = self.spec.get('memory_split_seed', self.spec['seed'])
+        fraction = self.spec.get('memory_audit_fraction',0.)
+        self.partitions[kind] = split_records(self.records[kind],width,fraction,
+                                             seed + int(kind=='pathvqa'))
+
+    def _audit_records(self, model, kind, records):
+        flips = torch.zeros((), device=self.accelerator.device, dtype=torch.int64)
+        for index, include in self._shard([i for i,_ in records]):
+            scores, target = self._scores(model,kind,index)
+            if not bool(torch.isfinite(scores).all()):
+                raise FloatingPointError('nonfinite audit answer scores')
+            if include:
+                flips += (scores.argmax()!=target).to(torch.int64)
+        dist.all_reduce(flips)
+        return int(flips)
 
     def _audit(self, model, step):
         mode = model.training
@@ -168,20 +191,20 @@ class V3Trainer(FixedPromptControlTrainer):
             with torch.no_grad():
                 if step == 0:
                     self._calibrate(model, self.new_kind)
-                for kind, records in self.records.items():
-                    flips = torch.zeros((), device=self.accelerator.device, dtype=torch.int64)
-                    for index, include in self._shard([i for i, _ in records]):
-                        scores, target = self._scores(model, kind, index)
-                        if not bool(torch.isfinite(scores).all()):
-                            raise FloatingPointError('nonfinite audit answer scores')
-                        if include:
-                            flips += (scores.argmax() != target).to(torch.int64)
-                    dist.all_reduce(flips)
-                    wrong = int(flips)
-                    rate = wrong / len(records)
+                for kind, (replay, heldout) in self.partitions.items():
+                    replay_wrong = self._audit_records(model,kind,replay)
+                    heldout_wrong = self._audit_records(model,kind,heldout) if heldout else 0
+                    control_heldout = bool(heldout) and not self.spec.get('control_from_replay')
+                    wrong,n = (heldout_wrong,len(heldout)) if control_heldout else (replay_wrong,len(replay))
+                    rate = wrong / n
                     w = self.weights[kind] + self.spec['dual_rate']*(rate-self.spec['flip_budget'])
                     self.weights[kind] = min(self.spec['dual_cap'], max(0.0, w))
-                    audit[kind] = {'flips': wrong, 'n': len(records), 'weight': self.weights[kind]}
+                    audit[kind] = {'flips':wrong, 'n':n, 'weight':self.weights[kind]}
+                    if heldout:
+                        audit[kind].update(replay={'flips':replay_wrong,'n':len(replay)},
+                                           audit_only={'flips':heldout_wrong,'n':len(heldout)})
+                    if step == 0 and kind==self.new_kind and (replay_wrong or heldout_wrong):
+                        raise RuntimeError('new memory must reproduce every step-zero decision before any update')
         finally:
             model.train(mode)
         record = {'step':step, 'tasks':audit}
@@ -191,16 +214,18 @@ class V3Trainer(FixedPromptControlTrainer):
         if self.accelerator.is_main_process:
             stage_dir = self.out/f's{self.stage}'
             write_json(stage_dir/'audit.json', {'calibration': self.cohort_summary, 'audits': self.audit_history})
-            write_json(self.out/'private'/f's{self.stage}.json', {'records': self.records, 'weights': self.weights})
-        if step == 0 and audit[self.new_kind]['flips'] != 0:
-            raise RuntimeError('new memory must reproduce every step-zero decision before any update')
+            saved = {'records':self.records, 'weights':self.weights}
+            if self.spec.get('memory_audit_fraction'):
+                saved['partitions'] = {k:{'replay':[i for i,_ in pairs[0]],'audit_only':[i for i,_ in pairs[1]]}
+                                       for k,pairs in self.partitions.items()}
+            write_json(self.out/'private'/f's{self.stage}.json', saved)
 
     def _prepare_step(self, model, step):
         if step % self.spec['audit_interval'] == 0:
             self._audit(model, step)
         # Use the same number of views per update, even after both old tasks exist.
         kind = self.kinds[step % len(self.kinds)]
-        records = self.records[kind]
+        records = self.partitions[kind][0]
         rng = random.Random(self.spec['seed']*10000+self.stage*1000+step)
         n = self.spec['replay_views']
         chosen = rng.sample(records, n) if len(records) >= n else rng.choices(records, k=n)
@@ -260,6 +285,31 @@ class V3Trainer(FixedPromptControlTrainer):
         return super().compute_loss(model, inputs, return_outputs, num_items_in_batch)
 
 
+class BlindAnchorV3(BlindAnchorMixin,V3Trainer):
+    """Add the closed-question constraint to the new-task loss before projection."""
+
+
+class V31Audit(TrainerCallback):
+    def __init__(self, trainer, destination):
+        self.trainer = trainer
+        self.path = destination/'audit.jsonl'
+
+    def on_step_end(self,args,state,control,**kwargs):
+        trainer = self.trainer
+        if (isinstance(trainer,V3Trainer) and state.global_step==args.max_steps
+                and state.global_step%trainer.spec['audit_interval']==0):
+            trainer._audit(trainer.model_wrapped,state.global_step)
+        history = trainer.audit_history
+        geometry = getattr(trainer,'gradient_history',[])
+        row = {'step':state.global_step,
+               'blind':getattr(trainer,'anchor_audit_row',None),
+               'last_memory_audit':history[-1] if history else None,
+               'projection_triggered':geometry[-1]['projection_triggered'] if geometry else False}
+        if trainer.accelerator.is_main_process:
+            with self.path.open('a') as stream:
+                stream.write(json.dumps(row)+'\n')
+
+
 def main():
     root, out, reference = (Path(os.environ[k]) for k in ('ROOT', 'OUT', 'REFERENCE'))
     stage = int(os.environ['STAGE'])
@@ -287,11 +337,18 @@ def main():
     common = dict(model=str(initial), args=args, processing_class=processor, reward_funcs=reward,
                   train_dataset=Images(rows, templates), strategy_cycle=StrategyCycle(('', '')),
                   refresh_factory=None, processor=processor)
+    blind = protocol.get('enable_blind_anchor',False)
+    if blind:
+        if protocol.get('dynamic_sampling') or protocol.get('batched_same_prompt_generation'):
+            raise ValueError('the frozen current stream must remain unchanged')
+        common.update(anchor_config=protocol['blind_anchor'],anchor_reference=protocol['blind_reference'],
+                      anchor_dir=destination)
     if protocol.get('mode') == 'no_memory':
-        trainer = FixedPromptControlTrainer(**common, old_records=[], control_arm='plain_gspo')
+        cls = BlindAnchorControl if blind else FixedPromptControlTrainer
+        trainer = cls(**common, old_records=[], control_arm='plain_gspo')
     else:
-        trainer = V3Trainer(**common, root=root, reference=reference, out=out,
-                            protocol=protocol, stage=stage)
+        cls = BlindAnchorV3 if blind else V3Trainer
+        trainer = cls(**common, root=root, reference=reference, out=out, protocol=protocol, stage=stage)
     if kl_beta:
         ref = getattr(trainer.ref_model, 'module', trainer.ref_model)
         if ref is None or Path(ref.config._name_or_path).resolve() != initial.resolve():
@@ -299,9 +356,11 @@ def main():
     trainer.batched_same_prompt_generation = bool(protocol.get('batched_same_prompt_generation'))
     clock = json.loads((out/'clock.json').read_text())
     trainer.add_callback(StepTiming(destination, clock, protocol, stage))
+    if protocol.get('v31'):
+        trainer.add_callback(V31Audit(trainer,destination))
     trainer.train()
     omega = trainer.fisher.apply(trainer.boundary_engine, audit=True) if getattr(trainer, 'fisher', None) else None
-    if not protocol.get('memory_smoke'):
+    if not (protocol.get('memory_smoke') or protocol.get('v31_acceptance')):
         trainer.save_model(str(destination/'model'))
     if dist.get_rank() == 0:
         report = {'updates':trainer.state.global_step, 'audits':trainer.audit_history,
