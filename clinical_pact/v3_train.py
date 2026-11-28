@@ -32,6 +32,7 @@ class StepTiming(TrainerCallback):
         self.path = destination/'timing.json'
         self.started = clock['started']
         self.total_steps = protocol['updates'] * (protocol.get('stop_stage',3)-stage+1)
+        self.allow_stage_split = bool(protocol.get('v31')) and self.total_steps>protocol['updates']
         self.eval_reserve = 3600 if stage == 2 else 1800
         self.limit = protocol.get('projected_wall_limit_seconds', 72_000)
         self.rows = []
@@ -55,7 +56,13 @@ class StepTiming(TrainerCallback):
                 average = sum(r['seconds'] for r in self.rows[10:20])/10
                 row['projected_wall_seconds'] = (time.time()-self.started
                     + (self.total_steps-state.global_step)*average + self.eval_reserve)
-                stop.fill_(row['projected_wall_seconds'] > self.limit)
+                forecast = row['projected_wall_seconds']
+                if self.allow_stage_split and forecast > self.limit:
+                    row['requires_stage_split'] = True
+                    forecast = (time.time()-self.started
+                                + (args.max_steps-state.global_step)*average+self.eval_reserve)
+                    row['projected_stage_wall_seconds'] = forecast
+                stop.fill_(forecast > self.limit)
             write_json(self.path, self.rows)
         dist.broadcast(stop, src=0)
         if bool(stop):

@@ -141,6 +141,14 @@ def main():
         if complete and not smoke:
             complete = evaluate(2)
             if complete and p.get('stop_stage',3)==3:
+                if p.get('v31'):
+                    timings = json.loads((out/'s2'/'timing.json').read_text())
+                    if any(row.get('requires_stage_split') for row in timings):
+                        clock = out/'clock.json'
+                        write_json(out/'s2'/'clock.json', json.loads(clock.read_text()))
+                        started = time.time()
+                        deadline = started+min(p['max_wall_seconds'],82800)
+                        write_json(clock,{'started':started,'deadline':deadline,'resumes_from_stage':2})
                 complete = train(3) and evaluate(3) and evaluate(1)
     if complete and not smoke and p.get('stop_stage',3)==3 and not p.get('v31'):
         stages_summary(out,p,retained_run=retained_run)

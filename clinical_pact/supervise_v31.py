@@ -60,23 +60,24 @@ def dispatch(out):
         return name,overrides
 
     tests = out/'check'
-    tests.mkdir()
-    wait_cards('projection_padding_check',cards,[3000,3000])
-    mark('projection_padding_check',state='running')
-    test_workers = [dict(MODULE='clinical_pact.projection_check',OUT=str(tests),CUDA_VISIBLE_DEVICES=','.join(cards),
-                         RANK=str(rank),LOCAL_RANK=str(rank),WORLD_SIZE='2',MASTER_ADDR='127.0.0.1')
-                    for rank in range(len(cards))]
-    port = port_number()
-    for worker in test_workers:
-        worker['MASTER_PORT'] = port
-    test_clock = out/'projection_clock.json'
-    if not test_clock.exists():
-        started = time.time()
-        write_json(test_clock,{'started':started,'deadline':started+1800})
-    test_status=run_workers(tests,{'output_guard_bytes':100_000_000},0,test_workers,read(test_clock)['deadline'])
-    write_json(tests/'status.json',test_status)
-    proof=tests/'projection_check.json'
-    if test_status['reason']!='completed' or not proof.exists():
+    proof = tests/'projection_check.json'
+    if not proof.exists():
+        tests.mkdir()
+        wait_cards('projection_padding_check',cards,[3000,3000])
+        mark('projection_padding_check',state='running')
+        test_workers = [dict(MODULE='clinical_pact.projection_check',OUT=str(tests),CUDA_VISIBLE_DEVICES=','.join(cards),
+                             RANK=str(rank),LOCAL_RANK=str(rank),WORLD_SIZE='2',MASTER_ADDR='127.0.0.1')
+                        for rank in range(len(cards))]
+        port = port_number()
+        for worker in test_workers:
+            worker['MASTER_PORT'] = port
+        test_clock = out/'projection_clock.json'
+        if not test_clock.exists():
+            started = time.time()
+            write_json(test_clock,{'started':started,'deadline':started+1800})
+        test_status=run_workers(tests,{'output_guard_bytes':100_000_000},0,test_workers,read(test_clock)['deadline'])
+        write_json(tests/'status.json',test_status)
+    if read(tests/'status.json')['reason']!='completed' or not proof.exists():
         raise RuntimeError('the actual two-rank padding and projection check did not pass')
     receipt=read(proof)
     if receipt['world_size']!=2 or not any(row['anchor_before_projection'] for row in receipt['cases']):
@@ -124,7 +125,7 @@ def dispatch(out):
     ref = decision['reference']
 
     acceptance = [
-        profile('s0',100,mode='v31',anchor=decision['run_anchor'],kl=False,stage=2,smoke=True),
+        profile('s0',100,mode='v31',anchor=decision['run_anchor'],kl=not decision['run_anchor'],stage=2,smoke=True),
         profile('s1',100,mode='no_memory',anchor=False,kl=True,stage=2,smoke=True)
     ]
     receipts=launch('real_model_acceptance',acceptance,cards)
@@ -154,6 +155,12 @@ def dispatch(out):
     pairs={}
     uses_anchor=route=='anchor'
     uses_kl=route=='kl'
+    if uses_kl and decision['run_anchor']:
+        combined = profile('s4',100,mode='v31',anchor=False,kl=True,stage=2,smoke=True)
+        folder = launch('main_combined_memory_check',[combined],cards[:1])[0]
+        peak = max(max(r['peak_reserved_bytes']) for r in read(folder/'s2'/'timing.json'))/2**20
+        all_v31_mem = max(all_v31_mem,int(peak)+512)
+        write_json(out/'combined_memory_check.json',{'single_gpu_peak_mib':peak})
     for seed in main['seeds']:
         method = profile(f'm{seed}',seed,mode='v31',anchor=uses_anchor,kl=uses_kl,
                          minimum_free_mib=max(all_v31_mem,kl_mem) if uses_kl else all_v31_mem)
