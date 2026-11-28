@@ -63,13 +63,17 @@ def dispatch(out):
     tests.mkdir()
     wait_cards('projection_padding_check',cards,[3000,3000])
     mark('projection_padding_check',state='running')
-    test_workers = [dict(MODULE='clinical_pact.projection_check',OUT=str(tests),CUDA_VISIBLE_DEVICES=card,
+    test_workers = [dict(MODULE='clinical_pact.projection_check',OUT=str(tests),CUDA_VISIBLE_DEVICES=','.join(cards),
                          RANK=str(rank),LOCAL_RANK=str(rank),WORLD_SIZE='2',MASTER_ADDR='127.0.0.1')
-                    for rank,card in enumerate(cards)]
+                    for rank in range(len(cards))]
     port = port_number()
     for worker in test_workers:
         worker['MASTER_PORT'] = port
-    test_status=run_workers(tests,{'output_guard_bytes':100_000_000},0,test_workers,time.time()+1800)
+    test_clock = out/'projection_clock.json'
+    if not test_clock.exists():
+        started = time.time()
+        write_json(test_clock,{'started':started,'deadline':started+1800})
+    test_status=run_workers(tests,{'output_guard_bytes':100_000_000},0,test_workers,read(test_clock)['deadline'])
     write_json(tests/'status.json',test_status)
     proof=tests/'projection_check.json'
     if test_status['reason']!='completed' or not proof.exists():
