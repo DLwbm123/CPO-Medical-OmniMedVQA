@@ -20,7 +20,8 @@ from .papo import PAPOMixin
 from .score_retained_checkpoints import write_json
 from .shard_projection import combine_replay_gradient
 from .strategy_cycle import StrategyCycle
-from .v3_memory import TASKS, candidate_tokens, decision_views, fp32_scores, margin, memory_pool, split_records
+from .v3_memory import (TASKS, balance_binary_records, candidate_tokens, decision_views, fp32_scores,
+                        margin, memory_pool, split_records)
 
 
 def anchored_margin_loss(current, initial, beta, anchored=True):
@@ -99,11 +100,13 @@ class V3Trainer(FixedPromptControlTrainer):
             self.pools[kind] = decision_views(pool, kind, rotations)
         self.records = {}
         self.partitions = {}
+        self.memory_status = {}
         self.weights = dict.fromkeys(self.kinds, 0.0)
         if stage == 3:
             old = json.loads((out/'private'/'s2.json').read_text())
             self.records.update(old['records'])
             self.weights.update(old['weights'])
+            self.memory_status.update(old.get('memory_status',{}))
             for kind in self.records:
                 self._partition(kind)
         self.cohort_summary = {}
@@ -167,18 +170,25 @@ class V3Trainer(FixedPromptControlTrainer):
         self.records[kind] = [[i, merged[i][1]] for start in range(0, len(merged), width)
                               if all(merged[i][0] and merged[i][1] > 0 for i in range(start, start+width))
                               for i in range(start, start+width)]
-        if not self.records[kind]:
+        balance = self.spec.get('binary_memory_balance')
+        if balance and kind!='medbook':
+            targets = [target for _,target in self.pools[kind]]
+            self.records[kind], self.memory_status[kind] = balance_binary_records(
+                self.records[kind],targets,balance['minimum_per_class'],balance['seed'])
+        if not self.records[kind] and not self.memory_status.get(kind,{}).get('degenerate_memory'):
             raise ValueError('no correct positive-margin reference question in all required views')
         self._partition(kind)
         self.cohort_summary[kind] = {'candidates': len(merged)//width,
-                                     'questions': len(self.records[kind])//width, 'views': len(self.records[kind])}
+                                     'questions': len(self.records[kind])//width, 'views': len(self.records[kind]),
+                                     **self.memory_status.get(kind,{})}
 
     def _partition(self, kind):
         width = 4 if kind == 'medbook' and self.spec['rotations'] else 1
         seed = self.spec.get('memory_split_seed', self.spec['seed'])
         fraction = self.spec.get('memory_audit_fraction',0.)
-        self.partitions[kind] = split_records(self.records[kind],width,fraction,
-                                             seed + int(kind=='pathvqa'))
+        records = self.records[kind]
+        self.partitions[kind] = (split_records(records,width,fraction,seed+int(kind=='pathvqa'))
+                                  if records else ([],[]))
 
     def _audit_records(self, model, kind, records):
         flips = torch.zeros((), device=self.accelerator.device, dtype=torch.int64)
@@ -200,6 +210,10 @@ class V3Trainer(FixedPromptControlTrainer):
                 if step == 0:
                     self._calibrate(model, self.new_kind)
                 for kind, (replay, heldout) in self.partitions.items():
+                    if not replay:
+                        self.weights[kind]=0.
+                        audit[kind]={'flips':0,'n':0,'weight':0.,**self.memory_status[kind]}
+                        continue
                     replay_wrong = self._audit_records(model,kind,replay)
                     heldout_wrong = self._audit_records(model,kind,heldout) if heldout else 0
                     control_heldout = bool(heldout) and not self.spec.get('control_from_replay')
@@ -232,6 +246,8 @@ class V3Trainer(FixedPromptControlTrainer):
             stage_dir = self.out/f's{self.stage}'
             write_json(stage_dir/'audit.json', {'calibration': self.cohort_summary, 'audits': self.audit_history})
             saved = {'records':self.records, 'weights':self.weights}
+            if self.memory_status:
+                saved['memory_status'] = self.memory_status
             if self.spec.get('memory_audit_fraction'):
                 saved['partitions'] = {k:{'replay':[i for i,_ in pairs[0]],'audit_only':[i for i,_ in pairs[1]]}
                                        for k,pairs in self.partitions.items()}
@@ -243,6 +259,9 @@ class V3Trainer(FixedPromptControlTrainer):
         # Use the same number of views per update, even after both old tasks exist.
         kind = self.kinds[step % len(self.kinds)]
         records = self.partitions[kind][0]
+        if not records:
+            self.bound_step=(step,kind,[])
+            return
         rng = random.Random(self.spec['seed']*10000+self.stage*1000+step)
         n = self.spec['replay_views']
         chosen = rng.sample(records, n) if len(records) >= n else rng.choices(records, k=n)
@@ -275,8 +294,14 @@ class V3Trainer(FixedPromptControlTrainer):
             if self.spec.get('memory_smoke'):
                 fisher_coefficient = 0.5  # Exercise the penalty buffers even at the zero-flip first step.
             after_projection = (lambda: self.fisher.apply(engine, fisher_coefficient)) if fisher_coefficient else None
-            stats = combine_replay_gradient(engine, losses, coefficient, project=self.spec['projection'],
-                                            after_projection=after_projection)
+            if losses:
+                stats = combine_replay_gradient(engine, losses, coefficient, project=self.spec['projection'],
+                                                after_projection=after_projection)
+            else:
+                stats={'projection_triggered':False,'degenerate_memory':True,'coefficient':0.,
+                       'preclip_retention_norm':0.,**{f'preclip_{k}_norm':0. for k in ('projection','replay','fisher')}}
+                if after_projection is not None:
+                    raise ValueError('Fisher and the balanced-memory skip are separate profiles')
             engine.step()
             norm = float(engine.get_global_grad_norm())
             clip = engine.gradient_clipping()

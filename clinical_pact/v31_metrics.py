@@ -38,6 +38,14 @@ def step1_metrics(run, cfg):
     return {**metric,'checks':checks,'passed':all(checks.values()),'validation':tasks}
 
 
+def apply_image_dependence(arm, report, amendment):
+    if not amendment or arm not in amendment['applies_to']:
+        return report
+    checks={**report['checks'],
+            'image_dependence':report['image_dependence']+1e-12>=amendment['minimum_image_dependence']}
+    return {**report,'checks':checks,'passed':all(checks.values())}
+
+
 def step1_decision(arms, cfg, amendment=None):
     if amendment is not None:
         kl = arms['kl']
@@ -71,7 +79,8 @@ def memory_flips(run, stage):
     path = run/'private'/f's{stage}.json'
     if not path.exists():
         return {}
-    partitions = read(path).get('partitions',{})
+    selection = read(path)
+    partitions = selection.get('partitions',{})
     last = read(run/f'e{stage}'/'private'/'decisions.json')
     result = {}
     for task, pieces in partitions.items():
@@ -81,11 +90,14 @@ def memory_flips(run, stage):
         for label, views in pieces.items():
             merged = [all(bits[i] for i in views[j:j+width]) for j in range(0,len(views),width)]
             result[task][label] = {'questions':len(merged),'flips':len(merged)-sum(merged),
-                                  'flip_rate':1-sum(merged)/len(merged)}
+                                  'flip_rate':1-sum(merged)/len(merged) if merged else None}
+        status=selection.get('memory_status',{}).get(task)
+        if status:
+            result[task]['selection']=status
     return result
 
 
-def run_metrics(run, step0=None, historical_kind='gspo'):
+def run_metrics(run, step0=None, historical_kind='gspo', prior_conflict=None):
     stages = {f's{i}':stage_tasks(run,i) for i in (1,2,3)}
     if step0 is not None:
         for stage, key in [('s2',f'{historical_kind}_pathvqa'),('s3',f'{historical_kind}_slake')]:
@@ -94,6 +106,8 @@ def run_metrics(run, step0=None, historical_kind='gspo'):
                     d = step0['tasks'][task][key]
                     stages[stage][task].update(forced_binary={k:d[k] for k in ('real','black')},
                                                image_dependence=d['image_dependence'])
+                    if prior_conflict:
+                        stages[stage][task]['prior_conflict']=prior_conflict[task]['checkpoints'][key]
     matrix = {}
     for name,tasks in stages.items():
         row = {'medbook':tasks['medbook']['all_four_orders_accuracy']}
@@ -192,6 +206,10 @@ def write_step1_report(out, result):
                      f"{row['image_dependence']*100:+.2f} pp | {row['passed']} |")
     for name in result['excluded_arms']:
         lines.append(f'\n`{name}` 按冻结的资格条件排除。')
+    if 'after_overnight_amendment' in result:
+        rows=[f"`{name}` {'通过' if row['checks']['image_dependence'] else '未通过'}"
+              for name,row in result['arms'].items() if 'image_dependence' in row['checks']]
+        lines.append('\n新增 4.87 个百分点图像依赖门槛的判定为 '+ '、'.join(rows)+'。KL 保留原判定。')
     lines.append('\n逐组四项判定及每 10 步的真实图与黑图 yes 比例见聚合 JSON。')
     (out/'V31_STEP1_RESULT_ZH.md').write_text('\n'.join(lines)+'\n')
 

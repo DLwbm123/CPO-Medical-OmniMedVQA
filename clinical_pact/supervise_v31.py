@@ -8,8 +8,9 @@ import time
 
 from .score_retained_checkpoints import write_json
 from .supervise_semantic_replay import BOOTSTRAP
-from .v31_metrics import (controller_probe, first_seed_gate, main_gate, paired_retention, read,
-                          run_metrics, step1_decision, step1_metrics, write_step1_report)
+from .v31_metrics import (apply_image_dependence, controller_probe, first_seed_gate, main_gate,
+                          paired_retention, read, run_metrics, step1_decision, step1_metrics,
+                          write_step1_report)
 
 
 def memory_cards(cards, required):
@@ -36,6 +37,17 @@ def dispatch(out):
     overnight = read(out/'v31_overnight_protocol.json')
     registration = read(out/'registration.json')
     previous = Path(os.environ['V31_RESUME_RUN']) if os.environ.get('V31_RESUME_RUN') else None
+    anchor_source = Path(os.environ['V31_ACTIVE_ANCHOR']) if os.environ.get('V31_ACTIVE_ANCHOR') else None
+    amendment = read(out/'v31_amendment_after_overnight.json') if anchor_source else None
+    historical_conflict = None
+    if amendment:
+        evidence=read(out/'amendment_registration.json')
+        if evidence['anchor_endpoint_at_verification'] or evidence['papo_endpoint_at_verification']:
+            raise ValueError('endpoint already existed at amendment publication')
+        frozen_at=datetime.fromisoformat(evidence['publicly_verified_at']).timestamp()
+        historical_conflict=read(out/'prior_conflict_reference_result.json')
+        if not (out/'private'/'prior_conflict_protocol.json').is_file():
+            raise ValueError('the common prior-conflict protocol must be present before dispatch')
     cards = os.environ['GPU_ASSIGNMENT'].split(',')
     if cards != overnight['gpu_order'] or cards != ['5','4']:
         raise ValueError('this queue is authorized only on GPU 5, with GPU 4 for dual-card fallback')
@@ -84,6 +96,10 @@ def dispatch(out):
         if smoke:
             spec.update(updates=step1['acceptance_steps'],v31_acceptance=True,
                         max_wall_seconds=3600,output_guard_bytes=2_000_000_000)
+        if amendment and stage==3 and not options.get('controller_historical_run'):
+            spec['prior_conflict_manifest']=str(out/'private'/'prior_conflict_protocol.json')
+            if mode=='v31':
+                spec['binary_memory_balance']=amendment['step2']['memory_balance']
         return spec
 
     def launch(phase, name, spec):
@@ -152,6 +168,22 @@ def dispatch(out):
         except (RuntimeError,ValueError,OSError) as error:
             write_json(out/'controller_probe_failure.json',{'type':type(error).__name__,'message':str(error)})
 
+    def collect_anchor():
+        clock=read(anchor_source/'clock.json')
+        mark('waiting_for_active_anchor',state='running',cards=cards[:1])
+        status=anchor_source/'status.json'
+        pid=(anchor_source/'launcher.pid').read_text().strip()
+        while not status.exists():
+            if time.time()>=clock['deadline'] or not Path(f'/proc/{pid}/cwd').exists():
+                raise RuntimeError('the carried-over anchor did not reach its endpoint')
+            time.sleep(15)
+        if read(status)['reason']!='completed':
+            raise TrialFailure('carried-over anchor',anchor_source)
+        endpoint=anchor_source/'e2'/'aggregate.json'
+        if endpoint.stat().st_mtime<=frozen_at:
+            raise ValueError('the carried-over endpoint predates the verified amendment')
+        return anchor_source
+
     try:
         if previous:
             recorded = read(previous/'v31_step1_partial.json')
@@ -193,8 +225,8 @@ def dispatch(out):
             spec=reserve(profile(100,mode='no_memory',arm=arm,dual=dual,stage=2,record_yes_audit=True),arm)
             if previous and arm=='anchor':
                 spec['original_clock']=str(previous/'t1'/'clock.json')
-            folder=launch('step1_training',f't{index}',spec)
-            reports[arm]=step1_metrics(folder,step1)
+            folder=collect_anchor() if arm=='anchor' and anchor_source else launch('step1_training',f't{index}',spec)
+            reports[arm]=apply_image_dependence(arm,step1_metrics(folder,step1),amendment['step1'] if amendment else None)
             audit_rows=[json.loads(line) for line in (folder/'s2'/'audit.jsonl').read_text().splitlines()]
             reports[arm]['yes_audits']=[{'step':r['step'],**audit} for r in audit_rows
                 if (audit:=r.get('yes_audit') or
@@ -207,6 +239,8 @@ def dispatch(out):
                 'amendment_eligible':timely,'excluded_arms':sorted(set(['kl','anchor','papo'])-set(arms)),
                 'cards':cards if dual else cards[:1],'papo_step4_baseline':route!='papo',
                 'r1_beta':step1['kl_beta'] if route=='kl' else 0.,'module_b':route if route in ('papo','anchor') else None}
+        if amendment:
+            report['after_overnight_amendment']={'commit':evidence['commit'],'step1':amendment['step1']}
         write_json(out/'v31_step1_result.json',report)
         write_step1_report(out,report)
     finally:
@@ -243,7 +277,7 @@ def dispatch(out):
             control=reserve(profile(seed,mode='no_memory',arm='kl' if uses_kl else 'none',dual=dual),
                             'kl' if uses_kl else 'none')
             baseline=launch('step2_training',name,control)
-        pairs[str(seed)]={'control':run_metrics(baseline,step0 if reused else None),
+        pairs[str(seed)]={'control':run_metrics(baseline,step0 if reused else None,prior_conflict=historical_conflict),
                           'method':run_metrics(fitted),'retention':paired_retention(baseline,fitted),
                           'shared_medbook_start':True}
         write_json(out/'v31_seed_results.json',pairs)
@@ -259,7 +293,7 @@ def dispatch(out):
         complete('step2_failed',route=route)
         return
 
-    outcome={'original_v3':run_metrics(root/main['historical_v3_semantic_rescore'],step0,'v3')}
+    outcome={'original_v3':run_metrics(root/main['historical_v3_semantic_rescore'],step0,'v3',historical_conflict)}
     for index,label in enumerate(main['ablation_order']):
         if label=='without_blind_anchor' and not module_b:
             continue

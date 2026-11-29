@@ -82,6 +82,8 @@ def evaluate(out, config, rank):
     size = config['worker_count']
     precomputed = config.get('precomputed_tasks', {})
     binary_counts = config.get('validation_binary_counts',{})
+    prior_manifest = config.get('prior_conflict_manifest')
+    prior = json.loads(Path(prior_manifest).read_text())['tasks'] if prior_manifest else {}
     result = {'validation': {}, 'decisions': {}}
     with torch.inference_mode():
         for task in config['tasks']:
@@ -93,6 +95,7 @@ def evaluate(out, config, rank):
             totals = Counter(n=0, correct=0, generated_tokens=0, eos_terminated=0)
             spec = candidate_tokens(processor.tokenizer, task) if task == 'medbook' else None
             binary_tokens = candidate_tokens(processor.tokenizer,'pathvqa') if task in binary_counts else None
+            conflict_ids = set(prior.get(task,{}).get('ids',[]))
             for i, item in enumerate(items[rank::size], 1):
                 if task not in precomputed:
                     text, stats = generate_answer(model, processor, item, rank, 128)
@@ -117,6 +120,8 @@ def evaluate(out, config, rank):
                             logits = fp32_scores(model,processor,item,rank,binary_tokens,black_image=view=='black')
                             pred = ('yes','no')[int(logits.argmax())]
                             totals[f'forced_{view}_{label}_{pred}'] += 1
+                            if view=='real' and str(item['id']) in conflict_ids:
+                                totals[f'prior_conflict_{label}_{pred}'] += 1
                 if i % 250 == 0:
                     write_json(out/f'w{rank}_progress.json', {'task':task,'n':i})
             result['validation'][task] = dict(totals)
@@ -155,6 +160,8 @@ def aggregate(out, config):
             for name, bits in groups.items():
                 decisions.setdefault(k, {}).setdefault(name, []).extend(bits)
     precomputed = config.get('precomputed_tasks', {})
+    prior_manifest = config.get('prior_conflict_manifest')
+    prior = json.loads(Path(prior_manifest).read_text())['tasks'] if prior_manifest else {}
     for k, saved in precomputed.items():
         if saved['n'] != config['validation_sizes'][k]:
             raise ValueError('precomputed validation denominator changed')
@@ -188,6 +195,16 @@ def aggregate(out, config):
                     'yes_fraction':sum(v[f'forced_{view}_{gt}_yes'] for gt in labels)/n}
             v['forced_binary'] = forced
             v['image_dependence'] = forced['real']['balanced_accuracy']-forced['black']['balanced_accuracy']
+        if k in prior and k not in precomputed:
+            labels=('yes','no')
+            support={gt:sum(v[f'prior_conflict_{gt}_{pred}'] for pred in labels) for gt in labels}
+            expected={gt:prior[k][f'{gt}_n'] for gt in labels}
+            if support!=expected or sum(support.values())!=prior[k]['n']:
+                raise ValueError('predictions do not cover the frozen prior-conflict cohort')
+            recall={gt:v[f'prior_conflict_{gt}_{gt}']/support[gt] for gt in labels}
+            v['prior_conflict']={'n':sum(support.values()),'yes_n':support['yes'],'no_n':support['no'],
+                'yes_recall':recall['yes'],'no_recall':recall['no'],
+                'balanced_accuracy':sum(recall.values())/2}
     for k, groups in decisions.items():
         for group, pairs in groups.items():
             ordered = sorted(pairs)

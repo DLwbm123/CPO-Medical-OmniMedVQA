@@ -111,6 +111,8 @@ def main():
                       'validation_sizes':p['validation_sizes'],'probe_sizes':p['probe_sizes']}
         if p.get('v31'):
             evaluation['validation_binary_counts'] = p['validation_binary_counts']
+            if p.get('prior_conflict_manifest'):
+                evaluation['prior_conflict_manifest'] = p['prior_conflict_manifest']
             if p.get('stop_stage') == 2:
                 evaluation['probes'] = []
         if stage > 1 and (any_extension or p.get('stage_kl_diagnostic')) and p.get('stage_kl_samples'):

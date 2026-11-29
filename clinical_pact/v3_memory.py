@@ -56,6 +56,21 @@ def split_records(records, width, fraction, seed):
             [r for i,block in enumerate(blocks) if i in auditor for r in block])
 
 
+def balance_binary_records(records, targets, minimum, seed):
+    groups = {0:[],1:[]}
+    for index,_ in records:
+        groups[targets[index]].append(index)
+    counts = {label:len(groups[i]) for i,label in enumerate(('yes','no'))}
+    size = min(counts.values())
+    status = {'eligible_by_label':counts,'degenerate_memory':size<minimum}
+    if size<minimum:
+        return [],status
+    rng=random.Random(seed)
+    selected = set(rng.sample(groups[0],size)+rng.sample(groups[1],size))
+    status['selected_by_label'] = {'yes':size,'no':size}
+    return [r for r in records if r[0] in selected],status
+
+
 def candidate_tokens(tokenizer, kind):
     labels = LABELS if kind == 'medbook' else ('yes', 'no')
     prefix = tokenizer.encode(PREFIX, add_special_tokens=False)

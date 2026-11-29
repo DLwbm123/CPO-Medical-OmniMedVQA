@@ -10,9 +10,9 @@ import torch
 
 from .blind_anchor import (BlindAnchorMixin, binary_item, blind_kl, cache_reference, stream_rows,
                           update_weight, use_on_demand_zero_fetch)
-from .v3_memory import split_records
+from .v3_memory import balance_binary_records, split_records
 from .v3_train import V3Trainer
-from .v31_metrics import first_seed_gate, main_gate, step1_decision
+from .v31_metrics import apply_image_dependence, first_seed_gate, main_gate, step1_decision
 from .v31_step0 import binary_metrics, mean_kl, select_reference
 
 HERE = Path(__file__).parent
@@ -20,6 +20,32 @@ MAIN = json.loads((HERE/'v31_main_protocol.json').read_text())
 
 
 class V31Tests(TestCase):
+    def test_binary_memory_is_balanced_or_omitted(self):
+        records=[[i,1.] for i in range(60)]
+        empty,status=balance_binary_records(records,[0]*60,20,100)
+        self.assertFalse(empty)
+        self.assertTrue(status['degenerate_memory'])
+        labels=[0]*39+[1]*21
+        balanced,status=balance_binary_records(records,labels,20,100)
+        self.assertEqual(status['selected_by_label'],{'yes':21,'no':21})
+        self.assertEqual(sum(labels[i] for i,_ in balanced),21)
+        self.assertEqual(balanced,balance_binary_records(records,labels,20,100)[0])
+        self.assertEqual(records,[[i,1.] for i in range(60)])
+
+    def test_omitted_task_creates_no_replay_losses(self):
+        dummy=SimpleNamespace(stage=3,kinds=('medbook','pathvqa'),
+             spec={**MAIN,'seed':100},_audit=Mock(),_scores=Mock(),partitions={'pathvqa':([],[])})
+        V3Trainer._prepare_step(dummy,None,1)
+        self.assertEqual(dummy.bound_step,(1,'pathvqa',[]))
+        dummy._scores.assert_not_called()
+
+    def test_image_dependence_gate_preserves_kl_decision(self):
+        amendment={'applies_to':['anchor','papo'],'minimum_image_dependence':.0487}
+        report={'checks':{'four_original_checks':True},'image_dependence':.0486,'passed':True}
+        self.assertIs(apply_image_dependence('kl',report,amendment),report)
+        self.assertFalse(apply_image_dependence('papo',report,amendment)['passed'])
+        self.assertTrue(apply_image_dependence('anchor',{**report,'image_dependence':.0487},amendment)['passed'])
+
     def test_trace_is_invalidated_before_each_zero_root_reset(self):
         class Coordinator:
             def __init__(self):
