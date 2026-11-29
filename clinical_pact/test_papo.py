@@ -6,6 +6,8 @@ from unittest import TestCase
 from unittest.mock import patch
 
 import torch
+from torch.utils.checkpoint import checkpoint
+from trl.trainer.utils import selective_log_softmax
 
 from .papo import PAPOMixin, masked_patches, patch_mask, papo_terms, token_entropy
 from .v31_metrics import step1_decision
@@ -16,6 +18,16 @@ STEP1=json.loads((HERE/'v31_step1_protocol.json').read_text())
 
 
 class PAPOTests(TestCase):
+    def test_recomputed_token_logps_preserve_bf16_values_and_gradients(self):
+        params=torch.randn(2,3,16,dtype=torch.bfloat16)
+        values=[params.clone().requires_grad_() for _ in range(2)]
+        ids=torch.tensor([[1,5,8],[3,2,7]])
+        direct=selective_log_softmax(values[0],ids)
+        recomputed=checkpoint(selective_log_softmax,values[1],ids,use_reentrant=False)
+        self.assertTrue(torch.equal(direct,recomputed))
+        grads=[torch.autograd.grad(x.sum(),p)[0] for x,p in zip((direct,recomputed),values,strict=True)]
+        self.assertTrue(torch.equal(*grads))
+
     def test_deterministic_patch_grid_has_expected_rate_and_shared_group_mask(self):
         cfg=CONTRACT['papo']
         processor=SimpleNamespace(patch_size=14,temporal_patch_size=2,

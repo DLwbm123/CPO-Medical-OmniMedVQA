@@ -418,6 +418,8 @@ def main():
     destination.mkdir(parents=True, exist_ok=True)
     args = control_training_args(destination, protocol['updates'], protocol['seed'],
                                  single_gpu=protocol.get('single_gpu', False), kl_beta=kl_beta)
+    if protocol.get('release_unused_cuda_cache'):
+        args.torch_empty_cache_steps = 1
     common = dict(model=str(initial), args=args, processing_class=processor, reward_funcs=reward,
                   train_dataset=Images(rows, templates), strategy_cycle=StrategyCycle(('', '')),
                   refresh_factory=None, processor=processor)

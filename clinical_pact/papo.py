@@ -82,7 +82,7 @@ class PAPOMixin:
 
         def branch(pixels):
             logits=model(**model_args,pixel_values=pixels).logits[:,:-1]/self.temperature
-            logps=selective_log_softmax(logits,answers)
+            logps=checkpoint(selective_log_softmax,logits,answers,use_reentrant=False)
             # A single row at a time avoids retaining the FP32 full vocabulary
             # probabilities for every response position and both image views.
             entropies=torch.stack([checkpoint(token_entropy,row,use_reentrant=False) for row in logits])

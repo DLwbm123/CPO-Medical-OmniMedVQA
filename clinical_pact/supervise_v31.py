@@ -37,6 +37,7 @@ def dispatch(out):
     overnight = read(out/'v31_overnight_protocol.json')
     registration = read(out/'registration.json')
     previous = Path(os.environ['V31_RESUME_RUN']) if os.environ.get('V31_RESUME_RUN') else None
+    papo_source = Path(os.environ['V31_PAPO_OOM_RUN']) if os.environ.get('V31_PAPO_OOM_RUN') else None
     anchor_source = Path(os.environ['V31_ACTIVE_ANCHOR']) if os.environ.get('V31_ACTIVE_ANCHOR') else None
     amendment = read(out/'v31_amendment_after_overnight.json') if anchor_source else None
     historical_conflict = None
@@ -96,6 +97,9 @@ def dispatch(out):
         if smoke:
             spec.update(updates=step1['acceptance_steps'],v31_acceptance=True,
                         max_wall_seconds=3600,output_guard_bytes=2_000_000_000)
+        if arm=='papo':
+            spec['cuda_allocator']='expandable_segments:True'
+            spec['release_unused_cuda_cache']=True
         if amendment and stage==3 and not options.get('controller_historical_run'):
             spec['prior_conflict_manifest']=str(out/'private'/'prior_conflict_protocol.json')
             if mode=='v31':
@@ -117,6 +121,8 @@ def dispatch(out):
         write_json(folder/'protocol.json',spec)
         env={**os.environ,'OUT':str(folder),'CUDA_VISIBLE_DEVICES':','.join(devices),
              'MODULE':'clinical_pact.supervise_v3'}
+        if spec.get('cuda_allocator'):
+            env['PYTORCH_CUDA_ALLOC_CONF']=spec['cuda_allocator']
         for key in ('HF_HOME','TMPDIR','TRITON_CACHE_DIR','TORCH_EXTENSIONS_DIR'):
             env[key]=str(folder/'cache')
         with (folder/'launcher.log').open('x') as stream:
@@ -197,8 +203,20 @@ def dispatch(out):
             dual = len(receipt['cards'])==2
             measured = receipt['measurements']
             reports = recorded
-            write_json(out/'reused_results.json',{'prior_run':previous.name,
-                       'completed':['step0','kl','controller_probe'],'retry':'anchor_trace_failure'})
+            carried = {'prior_run':previous.name,'completed':['step0','kl','controller_probe'],
+                       'retry':'anchor_trace_failure'}
+            if papo_source:
+                failed=papo_source/'t2'
+                reports=read(papo_source/'v31_step1_partial.json')
+                if (not amendment or dual or set(reports)!={'kl','anchor'} or reports['kl']!=recorded['kl']
+                        or 'image_dependence' not in reports['anchor']['checks']
+                        or read(failed/'status.json')['reason']!='worker_failure'
+                        or not TrialFailure('PAPO first attempt',failed).is_oom()
+                        or (failed/'s2'/'model').exists()):
+                    raise ValueError('expected preserved Step 1 results and a failed PAPO run without a checkpoint')
+                carried.update(prior_run=papo_source.name,retry='papo_single_gpu_oom')
+                carried['completed'].append('anchor')
+            write_json(out/'reused_results.json',carried)
             write_json(out/'v31_step1_partial.json',reports)
         else:
             dual=False
@@ -225,6 +243,9 @@ def dispatch(out):
             spec=reserve(profile(100,mode='no_memory',arm=arm,dual=dual,stage=2,record_yes_audit=True),arm)
             if previous and arm=='anchor':
                 spec['original_clock']=str(previous/'t1'/'clock.json')
+            if papo_source and arm=='papo':
+                spec['original_clock']=str(papo_source/'t2'/'clock.json')
+                spec['minimum_free_mib']=70000
             folder=collect_anchor() if arm=='anchor' and anchor_source else launch('step1_training',f't{index}',spec)
             reports[arm]=apply_image_dependence(arm,step1_metrics(folder,step1),amendment['step1'] if amendment else None)
             audit_rows=[json.loads(line) for line in (folder/'s2'/'audit.jsonl').read_text().splitlines()]
