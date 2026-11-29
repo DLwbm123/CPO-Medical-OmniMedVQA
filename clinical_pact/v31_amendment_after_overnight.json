@@ -1,0 +1,29 @@
+{
+  "amends": ["v31_step1_protocol.json", "v31_overnight_protocol.json", "v31_main_protocol.json"],
+  "step1": {
+    "applies_to": ["anchor", "papo"],
+    "measure": "PathVQA forced-choice yes/no balanced accuracy, real image minus matching black image",
+    "minimum_image_dependence": 0.0487,
+    "kl_keep_original_decision": true,
+    "publish_before_any_endpoint_of": ["anchor", "papo"]
+  },
+  "step2": {
+    "memory_balance": {
+      "eligible": "Correct, positive-margin binary candidate decisions, before the existing replay/audit split",
+      "minimum_per_class": 20,
+      "seed": 100,
+      "degenerate_behavior": "Mark memory degenerate and omit its replay and conflict projection",
+      "medbook_unchanged": true
+    },
+    "prior_conflict": {
+      "tasks": ["pathvqa", "slake"],
+      "population": "Frozen validation yes/no questions missed by the shared MedBook start under black-image forced choice",
+      "metric": "real-image forced-choice balanced accuracy",
+      "reference_checkpoint": "gpu56_development_20261108/stage1/model",
+      "reference_artifact": "run28/private/medbook_start.json",
+      "ids": "Frozen once by validation order, kept in the private protocol manifest, shared by all arms",
+      "decision_gate": false
+    }
+  },
+  "unchanged": {"flip_budget":0.02,"dual_rate":0.5,"past_outcomes":true}
+}
