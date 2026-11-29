@@ -8,7 +8,8 @@ from unittest.mock import Mock, patch
 import numpy as np
 import torch
 
-from .blind_anchor import BlindAnchorMixin, binary_item, blind_kl, cache_reference, stream_rows, update_weight
+from .blind_anchor import (BlindAnchorMixin, binary_item, blind_kl, cache_reference, stream_rows,
+                          update_weight, use_on_demand_zero_fetch)
 from .v3_memory import split_records
 from .v3_train import V3Trainer
 from .v31_metrics import first_seed_gate, main_gate, step1_decision
@@ -19,6 +20,28 @@ MAIN = json.loads((HERE/'v31_main_protocol.json').read_text())
 
 
 class V31Tests(TestCase):
+    def test_trace_is_invalidated_before_each_zero_root_reset(self):
+        class Coordinator:
+            def __init__(self):
+                self.mode='invalid'
+                self.invalidations=0
+            def is_invalid_trace(self):
+                return self.mode=='invalid'
+            def _invalidate_trace(self):
+                self.invalidations+=1
+                self.mode='invalid'
+            def reset_step(self):
+                self.mode='record' if self.mode=='invalid' else 'complete'
+        c=Coordinator()
+        engine=SimpleNamespace(optimizer=SimpleNamespace(parameter_offload=
+            SimpleNamespace(get_param_coordinator=lambda:c)))
+        use_on_demand_zero_fetch(engine)
+        use_on_demand_zero_fetch(engine)
+        for _ in range(5):
+            c.reset_step()
+            self.assertEqual(c.mode,'record')
+        self.assertEqual(c.invalidations,4)
+
     def test_gradient_flows_only_into_binary_policy(self):
         logits = torch.tensor([.7,-.4],requires_grad=True)
         ref = torch.tensor([.4,.6]).log().requires_grad_()

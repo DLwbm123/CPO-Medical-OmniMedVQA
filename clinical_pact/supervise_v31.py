@@ -35,6 +35,7 @@ def dispatch(out):
     main = read(out/'v31_main_protocol.json')
     overnight = read(out/'v31_overnight_protocol.json')
     registration = read(out/'registration.json')
+    previous = Path(os.environ['V31_RESUME_RUN']) if os.environ.get('V31_RESUME_RUN') else None
     cards = os.environ['GPU_ASSIGNMENT'].split(',')
     if cards != overnight['gpu_order'] or cards != ['5','4']:
         raise ValueError('this queue is authorized only on GPU 5, with GPU 4 for dual-card fallback')
@@ -78,6 +79,7 @@ def dispatch(out):
                 'r1_beta':step1['kl_beta'] if kl else 0.,'enable_blind_anchor':arm=='anchor',
                 'blind_reference':ref,'papo':overnight['papo'] if arm=='papo' else None,
                 'minimum_free_mib':47000 if dual else (65000 if kl or arm=='papo' else 60000),
+                'v31_disable_trace_cache':arm in ('anchor','papo'),
                 **options}
         if smoke:
             spec.update(updates=step1['acceptance_steps'],v31_acceptance=True,
@@ -151,15 +153,32 @@ def dispatch(out):
             write_json(out/'controller_probe_failure.json',{'type':type(error).__name__,'message':str(error)})
 
     try:
-        dual=False
-        try:
-            measured=acceptance(dual)
-        except TrialFailure as error:
-            if not error.is_oom():
-                raise
-            write_json(out/'dual_fallback.json',{'reason':'verified_single_gpu_out_of_memory','trial':error.folder.name})
-            dual=True
-            measured=acceptance(dual)
+        if previous:
+            recorded = read(previous/'v31_step1_partial.json')
+            if (set(recorded)!={'kl'} or read(previous/'t0'/'status.json')['reason']!='completed'
+                    or not (previous/'v31_controller_probe_result.json').is_file()
+                    or read(previous/'t1'/'status.json')['reason']!='worker_failure'
+                    or not any('tracing error at step' in p.read_text(errors='replace')
+                               for p in (previous/'t1').glob('p*_w*.log'))):
+                raise ValueError('expected completed KL and controller results plus an anchor trace failure')
+            receipt = read(previous/'acceptance.json')
+            dual = len(receipt['cards'])==2
+            measured = receipt['measurements']
+            reports = recorded
+            write_json(out/'reused_results.json',{'prior_run':previous.name,
+                       'completed':['step0','kl','controller_probe'],'retry':'anchor_trace_failure'})
+            write_json(out/'v31_step1_partial.json',reports)
+        else:
+            dual=False
+            try:
+                measured=acceptance(dual)
+            except TrialFailure as error:
+                if not error.is_oom():
+                    raise
+                write_json(out/'dual_fallback.json',{'reason':'verified_single_gpu_out_of_memory','trial':error.folder.name})
+                dual=True
+                measured=acceptance(dual)
+            reports={}
         write_json(out/'acceptance.json',{'cards':cards if dual else cards[:1],'measurements':measured})
 
         def reserve(spec, key):
@@ -168,9 +187,12 @@ def dispatch(out):
                 spec['minimum_free_mib']=max(spec['minimum_free_mib'],peak+384)
             return spec
 
-        reports={}
         for index,arm in enumerate(arms):
+            if arm in reports:
+                continue
             spec=reserve(profile(100,mode='no_memory',arm=arm,dual=dual,stage=2,record_yes_audit=True),arm)
+            if previous and arm=='anchor':
+                spec['original_clock']=str(previous/'t1'/'clock.json')
             folder=launch('step1_training',f't{index}',spec)
             reports[arm]=step1_metrics(folder,step1)
             audit_rows=[json.loads(line) for line in (folder/'s2'/'audit.jsonl').read_text().splitlines()]
@@ -188,7 +210,8 @@ def dispatch(out):
         write_json(out/'v31_step1_result.json',report)
         write_step1_report(out,report)
     finally:
-        run_controller()
+        if previous is None:
+            run_controller()
 
     if route=='stop':
         complete('step1_failed',route=route)

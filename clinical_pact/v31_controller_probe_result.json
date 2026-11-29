@@ -1,0 +1,722 @@
+{
+  "scope": "independent_development_evidence",
+  "historical_medbook_audit_had_stage2_replay": true,
+  "medbook_probe": {
+    "initial_eligible": 371,
+    "still_correct_at_stage2": 341,
+    "original_total_flips": 56,
+    "audit_control_total_flips": 35,
+    "incremental_original_flips": 37,
+    "incremental_audit_control_flips": 18,
+    "original_only_incremental_flips": 27,
+    "audit_control_only_incremental_flips": 8
+  },
+  "memory_subsets_at_final": {
+    "medbook": {
+      "replay": {
+        "questions": 165,
+        "flips": 5,
+        "flip_rate": 0.030303030303030276
+      },
+      "audit_only": {
+        "questions": 83,
+        "flips": 2,
+        "flip_rate": 0.02409638554216864
+      }
+    },
+    "pathvqa": {
+      "replay": {
+        "questions": 113,
+        "flips": 0,
+        "flip_rate": 0.0
+      },
+      "audit_only": {
+        "questions": 56,
+        "flips": 0,
+        "flip_rate": 0.0
+      }
+    }
+  },
+  "slake": {
+    "old_accuracy": 0.4795821462488129,
+    "audit_control_accuracy": 0.4264007597340931,
+    "delta": -0.05318138651471982,
+    "old_binary": 0.5486700799200799,
+    "audit_control_binary": 0.5
+  },
+  "slake_drop_flag": true,
+  "medbook_four_orders_correct": {
+    "original": 61,
+    "audit_controller": 61
+  },
+  "controller": {
+    "tasks": {
+      "medbook": {
+        "positive_audits": 1,
+        "first_positive_audit": 110
+      },
+      "pathvqa": {
+        "positive_audits": 0,
+        "first_positive_audit": null
+      }
+    },
+    "positive_weight_updates": 5,
+    "first_positive_weight_update": 111,
+    "audits": [
+      {
+        "step": 0,
+        "tasks": {
+          "medbook": {
+            "flips": 1,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 4,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 1,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 10,
+        "tasks": {
+          "medbook": {
+            "flips": 1,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 2,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 1,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 20,
+        "tasks": {
+          "medbook": {
+            "flips": 2,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 3,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 2,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 30,
+        "tasks": {
+          "medbook": {
+            "flips": 2,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 4,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 2,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 40,
+        "tasks": {
+          "medbook": {
+            "flips": 2,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 5,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 2,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 50,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 5,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 60,
+        "tasks": {
+          "medbook": {
+            "flips": 3,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 7,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 3,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 70,
+        "tasks": {
+          "medbook": {
+            "flips": 4,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 6,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 4,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 80,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 6,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 90,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 6,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 100,
+        "tasks": {
+          "medbook": {
+            "flips": 6,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 7,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 6,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 110,
+        "tasks": {
+          "medbook": {
+            "flips": 8,
+            "n": 332,
+            "weight": 0.0020481927710843378,
+            "replay": {
+              "flips": 6,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 8,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 120,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 6,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 130,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 7,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 140,
+        "tasks": {
+          "medbook": {
+            "flips": 4,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 8,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 4,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 150,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 8,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 160,
+        "tasks": {
+          "medbook": {
+            "flips": 4,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 8,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 4,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 170,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 8,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 180,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 8,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 190,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 7,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      },
+      {
+        "step": 200,
+        "tasks": {
+          "medbook": {
+            "flips": 5,
+            "n": 332,
+            "weight": 0.0,
+            "replay": {
+              "flips": 7,
+              "n": 660
+            },
+            "audit_only": {
+              "flips": 5,
+              "n": 332
+            }
+          },
+          "pathvqa": {
+            "flips": 0,
+            "n": 56,
+            "weight": 0.0,
+            "replay": {
+              "flips": 0,
+              "n": 113
+            },
+            "audit_only": {
+              "flips": 0,
+              "n": 56
+            }
+          }
+        }
+      }
+    ]
+  },
+  "projection_updates": 29,
+  "mean_step_seconds": 81.51878167961723,
+  "acceptance_gate": false
+}

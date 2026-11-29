@@ -11,7 +11,7 @@ from torch.nn import functional as F
 from transformers import AutoProcessor, TrainerCallback, set_seed
 import yaml
 
-from .blind_anchor import BlindAnchorMixin, binary_item, stream_rows
+from .blind_anchor import BlindAnchorMixin, binary_item, stream_rows, use_on_demand_zero_fetch
 from .data import load_split
 from .dev_stream import Images, reward
 from .dynamic_sampling import UniformGroup, uniform_rewards
@@ -342,6 +342,8 @@ class V31Audit(TrainerCallback):
             model.train(mode)
 
     def on_train_begin(self,args,state,control,**kwargs):
+        if getattr(self.trainer,'v31_disable_trace_cache',False):
+            use_on_demand_zero_fetch(self.trainer.model_wrapped)
         if self.questions:
             row = self.yes_audit()
             if self.trainer.accelerator.is_main_process:
@@ -416,6 +418,7 @@ def main():
         if ref is None or Path(ref.config._name_or_path).resolve() != initial.resolve():
             raise RuntimeError('native TRL KL did not use the stage-start checkpoint')
     trainer.batched_same_prompt_generation = bool(protocol.get('batched_same_prompt_generation'))
+    trainer.v31_disable_trace_cache = bool(protocol.get('v31_disable_trace_cache'))
     clock = json.loads((out/'clock.json').read_text())
     trainer.add_callback(StepTiming(destination, clock, protocol, stage))
     if protocol.get('v31'):

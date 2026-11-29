@@ -58,6 +58,23 @@ def cache_reference(model, processor, closed, tokens, device):
         model.train(mode)
 
 
+def use_on_demand_zero_fetch(engine):
+    coordinator = engine.optimizer.parameter_offload.get_param_coordinator()
+    if getattr(coordinator,'_v31_on_demand_fetch',False):
+        return
+    reset = coordinator.reset_step
+
+    def reset_without_reusing_trace():
+        # Auxiliary forwards and checkpoint recomputation can follow different
+        # module orders. Keep ZeRO's immediate gather and skip trace replay.
+        if not coordinator.is_invalid_trace():
+            coordinator._invalidate_trace()
+        return reset()
+
+    coordinator.reset_step=reset_without_reusing_trace
+    coordinator._v31_on_demand_fetch=True
+
+
 class BlindAnchorMixin:
     def __init__(self,*args,anchor_config,anchor_reference,anchor_dir,**kwargs):
         super().__init__(*args,**kwargs)
@@ -157,6 +174,8 @@ class AnchorAudit(TrainerCallback):
     def on_train_begin(self,args,state,control,**kwargs):
         t = self.trainer
         model = t.model_wrapped
+        if getattr(t,'v31_disable_trace_cache',False):
+            use_on_demand_zero_fetch(model)
         t.prepare_anchor(model)
         t.anchor_audit_row = t.audit_anchor(model,0)
         if t.accelerator.is_main_process:
