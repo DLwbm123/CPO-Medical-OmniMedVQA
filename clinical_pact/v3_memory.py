@@ -84,15 +84,19 @@ def candidate_tokens(tokenizer, kind):
 
 
 def fp32_scores(model, processor, item, device, token_spec, *, black_image=False, pixel_transform=None):
-    import torch
-    from torch.nn import functional as F
-
     from .multimodal import make_inputs
 
-    prefix, candidates = token_spec
     inputs = make_inputs(processor, item, device=device, assistant_prefix=PREFIX, black_image=black_image)
     if pixel_transform is not None:
         inputs['pixel_values'] = pixel_transform(inputs['pixel_values'],inputs['image_grid_thw'])
+    return fp32_score_inputs(model,inputs,device,token_spec)
+
+
+def fp32_score_inputs(model, inputs, device, token_spec):
+    import torch
+    from torch.nn import functional as F
+
+    prefix, candidates = token_spec
     if inputs['input_ids'][0, -len(prefix):].tolist() != prefix:
         raise ValueError('expected the verified answer prefix at the scoring position')
     module = model.module if hasattr(model, 'module') else model
