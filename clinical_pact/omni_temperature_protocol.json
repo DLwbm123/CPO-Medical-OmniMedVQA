@@ -1,0 +1,20 @@
+{
+  "scope":"Exploratory post-hoc temperature transfer on frozen real-image OmniMedVQA forced-choice endpoints; no model training",
+  "endpoints":["E0","E1","E3","E4"],
+  "trained_modalities":{"E0":[],"E1":["Dermoscopy"],"E3":["Dermoscopy","Microscopy"],"E4":["Dermoscopy","Microscopy"]},
+  "e0_fit_reference":"Dermoscopy",
+  "split_seed":100,
+  "split_unit":"resolved image path; sorted image groups shuffled per modality; floor half for fit",
+  "fit_objective":"Mean legal-option negative log-likelihood with one temperature; pool only fit questions from the specified modalities",
+  "temperature_bounds":[0.01,100.0],
+  "ece_bins":10,
+  "high_confidence_cutoff":0.9,
+  "selective_coverages":[0.25,0.5],
+  "bootstrap_seed":100,
+  "bootstrap_samples":10000,
+  "bootstrap_unit":"image; shared bootstrap draws across all arms and scaling methods within each modality",
+  "gpu":5,
+  "minimum_free_mib":16000,
+  "max_wall_seconds":82800,
+  "output_guard_bytes":2000000000
+}
