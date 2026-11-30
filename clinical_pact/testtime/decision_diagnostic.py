@@ -30,13 +30,18 @@ def training_prior(root, expected):
     return max(counts,key=counts.get), counts
 
 
-def choose(model, processor, item, prompt, prefix, prefix_ids, candidates, black):
+def choice_logits(model, processor, item, prompt, prefix, prefix_ids, candidates, black):
     inputs = input_for(processor,item,prompt,assistant_prefix=prefix,black_image=black)
     if inputs['input_ids'][0,-len(prefix_ids):].tolist() != prefix_ids:
         raise ValueError('forced-choice prefix changed after joining it to the prompt')
     scores = model(**inputs,logits_to_keep=1,use_cache=False).logits[0,-1,candidates].float()
     if not bool(scores.isfinite().all()):
         raise ValueError('nonfinite forced-choice scores')
+    return scores
+
+
+def choose(model, processor, item, prompt, prefix, prefix_ids, candidates, black):
+    scores = choice_logits(model, processor, item, prompt, prefix, prefix_ids, candidates, black)
     probabilities = scores.softmax(dim=0)
     best = int(probabilities.argmax())
     return item.letters[best], float(probabilities[best])

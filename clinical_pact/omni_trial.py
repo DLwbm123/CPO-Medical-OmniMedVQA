@@ -8,7 +8,7 @@ import time
 
 from .score_retained_checkpoints import write_json
 from .testtime.choices import choice_view_k, extract_letter, letter_tokens
-from .testtime.decision_diagnostic import choose, summarize
+from .testtime.decision_diagnostic import choice_logits, summarize
 from .testtime.pilot_eval import greedy_letter
 from .testtime.probe import input_for
 from .testtime.tt_data import UnlabeledItem, load_labeled_eval
@@ -49,6 +49,7 @@ def evaluate(study,out,cfg,trial):
     done=0
     held={cfg['first_task'],cfg['second_task']}
     total=2*cfg['holdout_questions']+6*cfg['other_validation_questions']
+    greedy_tasks=trial.get('greedy_tasks',held)
     with torch.inference_mode():
         for task,rows in cohorts(study,cfg):
             raw[task]=data={'real':[],'black':[]}
@@ -56,9 +57,14 @@ def evaluate(study,out,cfg,trial):
             for item,gold in rows:
                 spec=lookup[item.letters]
                 for name in ('real','black'):
-                    answer,confidence=choose(model,processor,item,cfg['prompt'],prefix,*spec,name=='black')
-                    data[name].append({'id':item.id,'letter':answer,'correct':answer==gold,'confidence':confidence})
-                if task in held:
+                    scores=choice_logits(model,processor,item,cfg['prompt'],prefix,*spec,name=='black')
+                    confidence,index=scores.softmax(0).max(0)
+                    answer=item.letters[int(index)]
+                    record={'id':item.id,'letter':answer,'correct':answer==gold,'confidence':float(confidence)}
+                    if name=='real' and trial.get('save_legal_logits'):
+                        record['logits']=scores.tolist()
+                    data[name].append(record)
+                if task in greedy_tasks:
                     inputs=input_for(processor,item,cfg['prompt'])
                     answer=greedy_letter(model,processor.tokenizer,inputs,item.letters,greedy)
                     generated+=1
@@ -184,7 +190,7 @@ def train(study,out,cfg,trial):
                    min_pixels=128*28*28,max_pixels=512*28*28)
     processor.tokenizer.padding_side='left'
     rows=json.loads((study/'private'/f"train_{trial['task']}.json").read_text())
-    if len(rows)!=cfg['train_questions']:
+    if len(rows)!=trial.get('train_questions',cfg['train_questions']):
         raise ValueError('unexpected frozen training stream length')
     training_dir=out/'train'
     training_dir.mkdir(exist_ok=True)

@@ -1,0 +1,195 @@
+{
+  "seed": 100,
+  "split_seed": 100,
+  "first_task": "Dermoscopy",
+  "second_task": "Microscopy",
+  "holdout_questions": 600,
+  "other_validation_questions": 300,
+  "validation_sizes": {
+    "CT": 1577,
+    "MRI": 3190,
+    "XRay": 769,
+    "Ultrasound": 1103,
+    "Fundus": 544,
+    "OCT": 456,
+    "Dermoscopy": 674,
+    "Microscopy": 571
+  },
+  "training": {
+    "model": "Qwen2.5-VL-3B-Instruct",
+    "full_parameters": true,
+    "zero_stage": 3,
+    "per_device_train_batch_size": 8,
+    "gradient_accumulation_steps": 4,
+    "num_generations": 8,
+    "learning_rate": 5e-06,
+    "full_determinism": true,
+    "bf16": true,
+    "temperature": 1.0,
+    "max_completion_length": 128,
+    "importance_sampling_level": "sequence",
+    "loss_type": "grpo",
+    "optimizer_offload": false,
+    "beta": 0.0,
+    "shuffle_dataset": false,
+    "torch_empty_cache_steps": 1
+  },
+  "prompt": "reason",
+  "assistant_prefix": "\\boxed{",
+  "confidence_cutoff": 0.9,
+  "selective_coverages": [
+    0.25
+  ],
+  "bootstrap_seed": 100,
+  "bootstrap_samples": 10000,
+  "projected_wall_limit_seconds": 72000,
+  "schema": 1,
+  "source_study": "run33",
+  "temperature_study": "run35",
+  "start_checkpoint": "run33/E3/model",
+  "evaluation_split": "run33/private/splits.json",
+  "temperature_split": "run35/private/fit_test.json",
+  "stages": [
+    "Dermoscopy",
+    "Microscopy",
+    "XRay",
+    "OCT",
+    "CT",
+    "Fundus",
+    "Ultrasound",
+    "MRI"
+  ],
+  "checkpoint_aliases": {
+    "L0": "E0",
+    "L1": "E1",
+    "L2": "E3"
+  },
+  "train_questions": 800,
+  "questions_per_update": 4,
+  "gpu_order": [
+    5,
+    4
+  ],
+  "minimum_free_mib": 71680,
+  "preflight_updates": 3,
+  "max_wall_seconds": 82800,
+  "sequence_wall_seconds": 86340,
+  "output_guard_bytes": 48500000000,
+  "checkpoint_reference_bytes": 7525343232,
+  "ece_bins": 10,
+  "temperature_bounds": [
+    0.01,
+    100.0
+  ],
+  "metrics": {
+    "gain": "A[t,j] - A[0,j]",
+    "final_drop": "A[t,j] - A[8,j]",
+    "peak_forgetting": "max A[i,j] over i >= t - A[8,j]",
+    "bwt": "mean A[8,j] - A[t,j] for t <= 7",
+    "zero_shot_change": "A[t-1,j] - A[0,j]",
+    "intervals": "Paired image-group bootstrap, 10000 draws. Peak reselected inside each draw."
+  },
+  "gate": {
+    "no_problem_max_drop_strict": 0.03,
+    "no_problem_min_bwt": -0.01,
+    "clear_forgetting_min_drop": 0.05,
+    "clear_forgetting_max_bwt": -0.02,
+    "low_gain": 0.03,
+    "transient_peak": 0.05,
+    "clear_drop_requires_ci_lower_gt": 0.0
+  },
+  "publication": "Aggregates only; stream IDs, image paths, labels, per-question logits and predictions stay on the server.",
+  "data_verification": {
+    "evaluation_questions": {
+      "Dermoscopy": 600,
+      "Microscopy": 600,
+      "CT": 300,
+      "MRI": 300,
+      "XRay": 300,
+      "Ultrasound": 300,
+      "Fundus": 300,
+      "OCT": 300
+    },
+    "distinct_evaluation_images": 2744,
+    "streams": {
+      "XRay": {
+        "train_rows": 6370,
+        "excluded_eval_image_rows": 0,
+        "disjoint_rows": 6370,
+        "skipped_unmatched_gold": 0,
+        "usable_rows": 6370,
+        "selected_rows": 800,
+        "updates": 200,
+        "selected_images": 784,
+        "evaluation_image_overlap": 0,
+        "stream_file": "private/train_XRay.json",
+        "ids_file": "private/ids_XRay.json"
+      },
+      "OCT": {
+        "train_rows": 3737,
+        "excluded_eval_image_rows": 0,
+        "disjoint_rows": 3737,
+        "skipped_unmatched_gold": 0,
+        "usable_rows": 3737,
+        "selected_rows": 800,
+        "updates": 200,
+        "selected_images": 767,
+        "evaluation_image_overlap": 0,
+        "stream_file": "private/train_OCT.json",
+        "ids_file": "private/ids_OCT.json"
+      },
+      "CT": {
+        "train_rows": 12647,
+        "excluded_eval_image_rows": 0,
+        "disjoint_rows": 12647,
+        "skipped_unmatched_gold": 0,
+        "usable_rows": 12647,
+        "selected_rows": 800,
+        "updates": 200,
+        "selected_images": 797,
+        "evaluation_image_overlap": 0,
+        "stream_file": "private/train_CT.json",
+        "ids_file": "private/ids_CT.json"
+      },
+      "Fundus": {
+        "train_rows": 4325,
+        "excluded_eval_image_rows": 0,
+        "disjoint_rows": 4325,
+        "skipped_unmatched_gold": 0,
+        "usable_rows": 4325,
+        "selected_rows": 800,
+        "updates": 200,
+        "selected_images": 794,
+        "evaluation_image_overlap": 0,
+        "stream_file": "private/train_Fundus.json",
+        "ids_file": "private/ids_Fundus.json"
+      },
+      "Ultrasound": {
+        "train_rows": 8790,
+        "excluded_eval_image_rows": 0,
+        "disjoint_rows": 8790,
+        "skipped_unmatched_gold": 0,
+        "usable_rows": 8790,
+        "selected_rows": 800,
+        "updates": 200,
+        "selected_images": 800,
+        "evaluation_image_overlap": 0,
+        "stream_file": "private/train_Ultrasound.json",
+        "ids_file": "private/ids_Ultrasound.json"
+      },
+      "MRI": {
+        "train_rows": 25493,
+        "excluded_eval_image_rows": 0,
+        "disjoint_rows": 25493,
+        "skipped_unmatched_gold": 0,
+        "usable_rows": 25493,
+        "selected_rows": 800,
+        "updates": 200,
+        "selected_images": 800,
+        "evaluation_image_overlap": 0,
+        "stream_file": "private/train_MRI.json",
+        "ids_file": "private/ids_MRI.json"
+      }
+    }
+  }
+}

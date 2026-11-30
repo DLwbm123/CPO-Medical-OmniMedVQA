@@ -13,7 +13,7 @@ from .score_retained_checkpoints import write_json
 BOOTSTRAP = 'import os,runpy;runpy.run_module(os.environ["MODULE"],run_name="__main__")'
 
 
-def run_workers(out, protocol, index, environments, deadline):
+def run_workers(out, protocol, index, environments, deadline, *, storage_root=None):
     jobs = []
     started = time.monotonic()
     base = os.environ.copy()
@@ -29,7 +29,8 @@ def run_workers(out, protocol, index, environments, deadline):
             reason = 'worker_failure'
         else:
             try:
-                size = sum(path.stat().st_blocks * 512 for path in out.rglob('*') if path.is_file())
+                size = sum(path.stat().st_blocks * 512 for path in (storage_root or out).rglob('*')
+                           if path.is_file())
                 if size >= protocol['output_guard_bytes']:
                     reason = 'storage_limit'
             except OSError:
