@@ -53,10 +53,11 @@ def fit_temperature(logits,gold,bounds):
     return {'temperature':float(fitted),'n_fit':len(gold),'nll_raw':loss(1.),'nll_fit':loss(fitted)}
 
 
-def bootstrap_weights(images,cfg):
+def bootstrap_weights(images,cfg,rng=None):
     _,groups=np.unique(images,return_inverse=True)
     n_groups=len(set(groups))
-    rng=np.random.default_rng(cfg['bootstrap_seed'])
+    if rng is None:
+        rng=np.random.default_rng(cfg['bootstrap_seed'])
     counts=rng.multinomial(n_groups,np.full(n_groups,1/n_groups),size=cfg['bootstrap_samples'])
     return np.concatenate((np.ones((1,len(images)),dtype=counts.dtype),counts[:,groups]))
 
@@ -151,8 +152,9 @@ def analyze(out,cfg):
                              for k,s in split.items()}}
 
     cells,draws={},{}
-    for task,s in split.items():
-        weights=bootstrap_weights(s['test_images'],cfg)
+    independent=np.random.SeedSequence(cfg['bootstrap_seed']).spawn(len(split))
+    for (task,s),seed in zip(split.items(),independent,strict=True):
+        weights=bootstrap_weights(s['test_images'],cfg,np.random.default_rng(seed))
         cells[task],draws[task]={},{}
         for arm in arms:
             cells[task][arm],draws[task][arm]={},{}
@@ -270,6 +272,16 @@ def report(out,result):
             for method in METHODS:
                 values=rank_row(g['methods'][method]['ranking'])
                 lines.append('| '+' | '.join([arm,title,METHOD_LABEL[method],*values])+' |')
+    lines+=['','## 每个模态的原始置信度相对 E0 的排序变化','',
+            '| 模态 | 检查点 | 配对 ΔAUROC | 配对 Δ25%（百分点） | 配对 Δ50%（百分点） |',
+            '|---|---|---:|---:|---:|']
+    for task,arms in result['test_by_modality'].items():
+        for arm,methods in arms.items():
+            if arm=='E0':
+                continue
+            d=methods['raw']['paired_vs_e0_raw']
+            change=[signed_ci(d[m],1. if m=='auroc' else 100.) for m in RANK_METRICS]
+            lines.append('| '+' | '.join([task,arm,*change])+' |')
     lines+=['','## 组内排序指标相对 E0 的变化','',
             '| 检查点 | 组 | 原始 AUROC | 原始 25% / 50% 准确率 | ΔAUROC | Δ25%（百分点） | Δ50%（百分点） |',
             '|---|---|---:|---:|---:|---:|---:|']
@@ -284,7 +296,7 @@ def report(out,result):
             coverage=' / '.join(pc(a[m]['estimate']) for m in RANK_METRICS[1:])
             lines.append('| '+' | '.join([arm,title,short_auc(a['auroc']),coverage,*change])+' |')
     lines+=['','对 E0 的配对比较对齐同一模态组和同一题集。多选题的选项数和非最高选项分布不同，温度可以改变题目间最高选项概率的排序，因此三种条件都单独计算排序指标。各条件的完整区间、组内指标和配对比较见 [聚合结果](omni_temperature_result.json)。','',
-            '此分析基于固定检查点和一个图像分组划分。区间覆盖当前评测图像的变异。E2、E5、E6 保持暂停。']
+            '此分析基于固定检查点和一个图像分组划分。区间固定拟合温度并重抽测试图像。组级区间在各模态内独立重抽。E2、E5、E6 保持暂停。']
     (out/'OMNI_TEMPERATURE_TRANSFER_ZH.md').write_text('\n'.join(lines)+'\n')
 
 
