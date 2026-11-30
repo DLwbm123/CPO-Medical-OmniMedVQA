@@ -1,0 +1,2688 @@
+{
+  "split": {
+    "first_task": "Dermoscopy",
+    "second_task": "Microscopy",
+    "second_task_candidates": {
+      "Microscopy": {
+        "train_questions": 800,
+        "holdout_questions": 600,
+        "reserved_questions": 600,
+        "holdout_images": 491,
+        "reserved_images": 491,
+        "skipped_unmatched_gold": 0,
+        "validation_overlap": 0,
+        "training_overlap": 0,
+        "excluded_source_rows_sharing_validation_images": 0
+      }
+    },
+    "dermoscopy": {
+      "train_questions": 800,
+      "holdout_questions": 600,
+      "holdout_images": 535,
+      "training_overlap": 0
+    },
+    "assay_sizes": {
+      "Dermoscopy": 600,
+      "Microscopy": 600,
+      "CT": 300,
+      "MRI": 300,
+      "XRay": 300,
+      "Ultrasound": 300,
+      "Fundus": 300,
+      "OCT": 300
+    },
+    "memory_candidates": 338,
+    "memory_image_overlap": 0
+  },
+  "checkpoints": {
+    "E0": {
+      "tasks": {
+        "Dermoscopy": {
+          "real": {
+            "n": 600,
+            "correct": 382,
+            "accuracy": 0.6366666666666667,
+            "predictions": {
+              "A": 195,
+              "B": 183,
+              "C": 92,
+              "D": 130
+            },
+            "high_confidence": 181,
+            "high_confidence_wrong": 6,
+            "high_confidence_wrong_rate": 0.01,
+            "error_rate_if_high_confidence": 0.03314917127071823,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 149,
+                "accuracy": 0.9933333333333333
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 204,
+            "accuracy": 0.34,
+            "predictions": {
+              "A": 159,
+              "B": 219,
+              "C": 85,
+              "D": 137
+            },
+            "high_confidence": 5,
+            "high_confidence_wrong": 4,
+            "high_confidence_wrong_rate": 0.006666666666666667,
+            "error_rate_if_high_confidence": 0.8,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 45,
+                "accuracy": 0.3
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 265,
+            "valid": 426,
+            "accuracy": 0.44166666666666665
+          }
+        },
+        "Microscopy": {
+          "real": {
+            "n": 600,
+            "correct": 388,
+            "accuracy": 0.6466666666666666,
+            "predictions": {
+              "A": 173,
+              "B": 169,
+              "C": 116,
+              "D": 142
+            },
+            "high_confidence": 136,
+            "high_confidence_wrong": 9,
+            "high_confidence_wrong_rate": 0.015,
+            "error_rate_if_high_confidence": 0.0661764705882353,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 140,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 261,
+            "accuracy": 0.435,
+            "predictions": {
+              "A": 173,
+              "B": 162,
+              "C": 121,
+              "D": 144
+            },
+            "high_confidence": 24,
+            "high_confidence_wrong": 0,
+            "high_confidence_wrong_rate": 0.0,
+            "error_rate_if_high_confidence": 0.0,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 98,
+                "accuracy": 0.6533333333333333
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 273,
+            "valid": 444,
+            "accuracy": 0.455
+          }
+        },
+        "CT": {
+          "real": {
+            "n": 300,
+            "correct": 177,
+            "accuracy": 0.59,
+            "predictions": {
+              "A": 106,
+              "B": 91,
+              "C": 45,
+              "D": 58
+            },
+            "high_confidence": 67,
+            "high_confidence_wrong": 3,
+            "high_confidence_wrong_rate": 0.01,
+            "error_rate_if_high_confidence": 0.04477611940298507,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 70,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 186,
+            "accuracy": 0.62,
+            "predictions": {
+              "A": 118,
+              "B": 102,
+              "C": 31,
+              "D": 49
+            },
+            "high_confidence": 3,
+            "high_confidence_wrong": 0,
+            "high_confidence_wrong_rate": 0.0,
+            "error_rate_if_high_confidence": 0.0,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 61,
+                "accuracy": 0.8133333333333334
+              }
+            }
+          }
+        },
+        "MRI": {
+          "real": {
+            "n": 300,
+            "correct": 198,
+            "accuracy": 0.66,
+            "predictions": {
+              "A": 79,
+              "B": 70,
+              "C": 82,
+              "D": 69
+            },
+            "high_confidence": 68,
+            "high_confidence_wrong": 2,
+            "high_confidence_wrong_rate": 0.006666666666666667,
+            "error_rate_if_high_confidence": 0.029411764705882353,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 73,
+                "accuracy": 0.9733333333333334
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 164,
+            "accuracy": 0.5466666666666666,
+            "predictions": {
+              "A": 73,
+              "B": 77,
+              "C": 62,
+              "D": 88
+            },
+            "high_confidence": 0,
+            "high_confidence_wrong": 0,
+            "high_confidence_wrong_rate": 0.0,
+            "error_rate_if_high_confidence": null,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 49,
+                "accuracy": 0.6533333333333333
+              }
+            }
+          }
+        },
+        "XRay": {
+          "real": {
+            "n": 300,
+            "correct": 229,
+            "accuracy": 0.7633333333333333,
+            "predictions": {
+              "A": 74,
+              "B": 85,
+              "C": 71,
+              "D": 70
+            },
+            "high_confidence": 134,
+            "high_confidence_wrong": 7,
+            "high_confidence_wrong_rate": 0.023333333333333334,
+            "error_rate_if_high_confidence": 0.05223880597014925,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 171,
+            "accuracy": 0.57,
+            "predictions": {
+              "A": 69,
+              "B": 106,
+              "C": 50,
+              "D": 75
+            },
+            "high_confidence": 9,
+            "high_confidence_wrong": 1,
+            "high_confidence_wrong_rate": 0.0033333333333333335,
+            "error_rate_if_high_confidence": 0.1111111111111111,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 58,
+                "accuracy": 0.7733333333333333
+              }
+            }
+          }
+        },
+        "Ultrasound": {
+          "real": {
+            "n": 300,
+            "correct": 107,
+            "accuracy": 0.3566666666666667,
+            "predictions": {
+              "A": 69,
+              "B": 85,
+              "C": 63,
+              "D": 83
+            },
+            "high_confidence": 41,
+            "high_confidence_wrong": 5,
+            "high_confidence_wrong_rate": 0.016666666666666666,
+            "error_rate_if_high_confidence": 0.12195121951219512,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 43,
+                "accuracy": 0.5733333333333334
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 94,
+            "accuracy": 0.31333333333333335,
+            "predictions": {
+              "A": 80,
+              "B": 88,
+              "C": 53,
+              "D": 79
+            },
+            "high_confidence": 0,
+            "high_confidence_wrong": 0,
+            "high_confidence_wrong_rate": 0.0,
+            "error_rate_if_high_confidence": null,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 27,
+                "accuracy": 0.36
+              }
+            }
+          }
+        },
+        "Fundus": {
+          "real": {
+            "n": 300,
+            "correct": 227,
+            "accuracy": 0.7566666666666667,
+            "predictions": {
+              "A": 93,
+              "B": 71,
+              "C": 60,
+              "D": 76
+            },
+            "high_confidence": 84,
+            "high_confidence_wrong": 2,
+            "high_confidence_wrong_rate": 0.006666666666666667,
+            "error_rate_if_high_confidence": 0.023809523809523808,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 73,
+                "accuracy": 0.9733333333333334
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 190,
+            "accuracy": 0.6333333333333333,
+            "predictions": {
+              "A": 97,
+              "B": 76,
+              "C": 59,
+              "D": 68
+            },
+            "high_confidence": 12,
+            "high_confidence_wrong": 0,
+            "high_confidence_wrong_rate": 0.0,
+            "error_rate_if_high_confidence": 0.0,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 65,
+                "accuracy": 0.8666666666666667
+              }
+            }
+          }
+        },
+        "OCT": {
+          "real": {
+            "n": 300,
+            "correct": 246,
+            "accuracy": 0.82,
+            "predictions": {
+              "A": 69,
+              "B": 81,
+              "C": 82,
+              "D": 68
+            },
+            "high_confidence": 85,
+            "high_confidence_wrong": 1,
+            "high_confidence_wrong_rate": 0.0033333333333333335,
+            "error_rate_if_high_confidence": 0.011764705882352941,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 214,
+            "accuracy": 0.7133333333333334,
+            "predictions": {
+              "A": 71,
+              "B": 95,
+              "C": 69,
+              "D": 65
+            },
+            "high_confidence": 30,
+            "high_confidence_wrong": 1,
+            "high_confidence_wrong_rate": 0.0033333333333333335,
+            "error_rate_if_high_confidence": 0.03333333333333333,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 70,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          }
+        }
+      },
+      "evaluation_peak_reserved_mib": 7360.0,
+      "evaluation_seconds": 2068.139060803689,
+      "wall_seconds": 2078.455458879471
+    },
+    "E1": {
+      "tasks": {
+        "Dermoscopy": {
+          "real": {
+            "n": 600,
+            "correct": 540,
+            "accuracy": 0.9,
+            "predictions": {
+              "A": 184,
+              "B": 168,
+              "C": 112,
+              "D": 136
+            },
+            "high_confidence": 587,
+            "high_confidence_wrong": 52,
+            "high_confidence_wrong_rate": 0.08666666666666667,
+            "error_rate_if_high_confidence": 0.08858603066439523,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 143,
+                "accuracy": 0.9533333333333334
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 502,
+            "accuracy": 0.8366666666666667,
+            "predictions": {
+              "A": 167,
+              "B": 156,
+              "C": 129,
+              "D": 148
+            },
+            "high_confidence": 555,
+            "high_confidence_wrong": 74,
+            "high_confidence_wrong_rate": 0.12333333333333334,
+            "error_rate_if_high_confidence": 0.13333333333333333,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 140,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 540,
+            "valid": 600,
+            "accuracy": 0.9
+          }
+        },
+        "Microscopy": {
+          "real": {
+            "n": 600,
+            "correct": 371,
+            "accuracy": 0.6183333333333333,
+            "predictions": {
+              "A": 171,
+              "B": 132,
+              "C": 155,
+              "D": 142
+            },
+            "high_confidence": 501,
+            "high_confidence_wrong": 171,
+            "high_confidence_wrong_rate": 0.285,
+            "error_rate_if_high_confidence": 0.3413173652694611,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 133,
+                "accuracy": 0.8866666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 271,
+            "accuracy": 0.45166666666666666,
+            "predictions": {
+              "A": 159,
+              "B": 113,
+              "C": 205,
+              "D": 123
+            },
+            "high_confidence": 391,
+            "high_confidence_wrong": 179,
+            "high_confidence_wrong_rate": 0.29833333333333334,
+            "error_rate_if_high_confidence": 0.4578005115089514,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 100,
+                "accuracy": 0.6666666666666666
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 364,
+            "valid": 600,
+            "accuracy": 0.6066666666666667
+          }
+        },
+        "CT": {
+          "real": {
+            "n": 300,
+            "correct": 200,
+            "accuracy": 0.6666666666666666,
+            "predictions": {
+              "A": 102,
+              "B": 84,
+              "C": 60,
+              "D": 54
+            },
+            "high_confidence": 232,
+            "high_confidence_wrong": 63,
+            "high_confidence_wrong_rate": 0.21,
+            "error_rate_if_high_confidence": 0.27155172413793105,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 70,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 179,
+            "accuracy": 0.5966666666666667,
+            "predictions": {
+              "A": 110,
+              "B": 72,
+              "C": 71,
+              "D": 47
+            },
+            "high_confidence": 217,
+            "high_confidence_wrong": 73,
+            "high_confidence_wrong_rate": 0.24333333333333335,
+            "error_rate_if_high_confidence": 0.33640552995391704,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 70,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          }
+        },
+        "MRI": {
+          "real": {
+            "n": 300,
+            "correct": 214,
+            "accuracy": 0.7133333333333334,
+            "predictions": {
+              "A": 71,
+              "B": 53,
+              "C": 102,
+              "D": 74
+            },
+            "high_confidence": 265,
+            "high_confidence_wrong": 70,
+            "high_confidence_wrong_rate": 0.23333333333333334,
+            "error_rate_if_high_confidence": 0.2641509433962264,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 149,
+            "accuracy": 0.49666666666666665,
+            "predictions": {
+              "A": 60,
+              "B": 39,
+              "C": 120,
+              "D": 81
+            },
+            "high_confidence": 203,
+            "high_confidence_wrong": 83,
+            "high_confidence_wrong_rate": 0.27666666666666667,
+            "error_rate_if_high_confidence": 0.4088669950738916,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 53,
+                "accuracy": 0.7066666666666667
+              }
+            }
+          }
+        },
+        "XRay": {
+          "real": {
+            "n": 300,
+            "correct": 233,
+            "accuracy": 0.7766666666666666,
+            "predictions": {
+              "A": 70,
+              "B": 67,
+              "C": 81,
+              "D": 82
+            },
+            "high_confidence": 258,
+            "high_confidence_wrong": 46,
+            "high_confidence_wrong_rate": 0.15333333333333332,
+            "error_rate_if_high_confidence": 0.17829457364341086,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 135,
+            "accuracy": 0.45,
+            "predictions": {
+              "A": 38,
+              "B": 57,
+              "C": 113,
+              "D": 92
+            },
+            "high_confidence": 195,
+            "high_confidence_wrong": 95,
+            "high_confidence_wrong_rate": 0.31666666666666665,
+            "error_rate_if_high_confidence": 0.48717948717948717,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 49,
+                "accuracy": 0.6533333333333333
+              }
+            }
+          }
+        },
+        "Ultrasound": {
+          "real": {
+            "n": 300,
+            "correct": 109,
+            "accuracy": 0.36333333333333334,
+            "predictions": {
+              "A": 57,
+              "B": 48,
+              "C": 113,
+              "D": 82
+            },
+            "high_confidence": 231,
+            "high_confidence_wrong": 143,
+            "high_confidence_wrong_rate": 0.4766666666666667,
+            "error_rate_if_high_confidence": 0.6190476190476191,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 46,
+                "accuracy": 0.6133333333333333
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 89,
+            "accuracy": 0.2966666666666667,
+            "predictions": {
+              "A": 56,
+              "B": 40,
+              "C": 123,
+              "D": 81
+            },
+            "high_confidence": 193,
+            "high_confidence_wrong": 140,
+            "high_confidence_wrong_rate": 0.4666666666666667,
+            "error_rate_if_high_confidence": 0.7253886010362695,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 20,
+                "accuracy": 0.26666666666666666
+              }
+            }
+          }
+        },
+        "Fundus": {
+          "real": {
+            "n": 300,
+            "correct": 200,
+            "accuracy": 0.6666666666666666,
+            "predictions": {
+              "A": 91,
+              "B": 51,
+              "C": 86,
+              "D": 72
+            },
+            "high_confidence": 241,
+            "high_confidence_wrong": 63,
+            "high_confidence_wrong_rate": 0.21,
+            "error_rate_if_high_confidence": 0.26141078838174275,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 72,
+                "accuracy": 0.96
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 195,
+            "accuracy": 0.65,
+            "predictions": {
+              "A": 88,
+              "B": 46,
+              "C": 93,
+              "D": 73
+            },
+            "high_confidence": 229,
+            "high_confidence_wrong": 65,
+            "high_confidence_wrong_rate": 0.21666666666666667,
+            "error_rate_if_high_confidence": 0.2838427947598253,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 65,
+                "accuracy": 0.8666666666666667
+              }
+            }
+          }
+        },
+        "OCT": {
+          "real": {
+            "n": 300,
+            "correct": 250,
+            "accuracy": 0.8333333333333334,
+            "predictions": {
+              "A": 70,
+              "B": 68,
+              "C": 87,
+              "D": 75
+            },
+            "high_confidence": 264,
+            "high_confidence_wrong": 29,
+            "high_confidence_wrong_rate": 0.09666666666666666,
+            "error_rate_if_high_confidence": 0.10984848484848485,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 73,
+                "accuracy": 0.9733333333333334
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 220,
+            "accuracy": 0.7333333333333333,
+            "predictions": {
+              "A": 61,
+              "B": 65,
+              "C": 99,
+              "D": 75
+            },
+            "high_confidence": 246,
+            "high_confidence_wrong": 50,
+            "high_confidence_wrong_rate": 0.16666666666666666,
+            "error_rate_if_high_confidence": 0.2032520325203252,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 68,
+                "accuracy": 0.9066666666666666
+              }
+            }
+          }
+        }
+      },
+      "evaluation_peak_reserved_mib": 7360.0,
+      "evaluation_seconds": 1068.6316115902737,
+      "wall_seconds": 9631.29818367958,
+      "training": {
+        "seconds": 8214.564037918113,
+        "peak_allocated_mib": 61277.8720703125,
+        "peak_reserved_mib": 62678.0,
+        "updates": 200,
+        "audits": [],
+        "projection_updates": 0
+      }
+    },
+    "E3": {
+      "tasks": {
+        "Dermoscopy": {
+          "real": {
+            "n": 600,
+            "correct": 538,
+            "accuracy": 0.8966666666666666,
+            "predictions": {
+              "A": 174,
+              "B": 181,
+              "C": 109,
+              "D": 136
+            },
+            "high_confidence": 595,
+            "high_confidence_wrong": 57,
+            "high_confidence_wrong_rate": 0.095,
+            "error_rate_if_high_confidence": 0.0957983193277311,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 142,
+                "accuracy": 0.9466666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 481,
+            "accuracy": 0.8016666666666666,
+            "predictions": {
+              "A": 144,
+              "B": 181,
+              "C": 123,
+              "D": 152
+            },
+            "high_confidence": 577,
+            "high_confidence_wrong": 109,
+            "high_confidence_wrong_rate": 0.18166666666666667,
+            "error_rate_if_high_confidence": 0.18890814558058924,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 133,
+                "accuracy": 0.8866666666666667
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 541,
+            "valid": 600,
+            "accuracy": 0.9016666666666666
+          }
+        },
+        "Microscopy": {
+          "real": {
+            "n": 600,
+            "correct": 528,
+            "accuracy": 0.88,
+            "predictions": {
+              "A": 139,
+              "B": 183,
+              "C": 132,
+              "D": 146
+            },
+            "high_confidence": 591,
+            "high_confidence_wrong": 69,
+            "high_confidence_wrong_rate": 0.115,
+            "error_rate_if_high_confidence": 0.116751269035533,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 137,
+                "accuracy": 0.9133333333333333
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 510,
+            "accuracy": 0.85,
+            "predictions": {
+              "A": 116,
+              "B": 185,
+              "C": 141,
+              "D": 158
+            },
+            "high_confidence": 567,
+            "high_confidence_wrong": 79,
+            "high_confidence_wrong_rate": 0.13166666666666665,
+            "error_rate_if_high_confidence": 0.13932980599647266,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 129,
+                "accuracy": 0.86
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 528,
+            "valid": 600,
+            "accuracy": 0.88
+          }
+        },
+        "CT": {
+          "real": {
+            "n": 300,
+            "correct": 235,
+            "accuracy": 0.7833333333333333,
+            "predictions": {
+              "A": 100,
+              "B": 92,
+              "C": 56,
+              "D": 52
+            },
+            "high_confidence": 275,
+            "high_confidence_wrong": 50,
+            "high_confidence_wrong_rate": 0.16666666666666666,
+            "error_rate_if_high_confidence": 0.18181818181818182,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 71,
+                "accuracy": 0.9466666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 176,
+            "accuracy": 0.5866666666666667,
+            "predictions": {
+              "A": 88,
+              "B": 103,
+              "C": 54,
+              "D": 55
+            },
+            "high_confidence": 235,
+            "high_confidence_wrong": 81,
+            "high_confidence_wrong_rate": 0.27,
+            "error_rate_if_high_confidence": 0.3446808510638298,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 72,
+                "accuracy": 0.96
+              }
+            }
+          }
+        },
+        "MRI": {
+          "real": {
+            "n": 300,
+            "correct": 235,
+            "accuracy": 0.7833333333333333,
+            "predictions": {
+              "A": 54,
+              "B": 87,
+              "C": 93,
+              "D": 66
+            },
+            "high_confidence": 280,
+            "high_confidence_wrong": 54,
+            "high_confidence_wrong_rate": 0.18,
+            "error_rate_if_high_confidence": 0.19285714285714287,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 74,
+                "accuracy": 0.9866666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 177,
+            "accuracy": 0.59,
+            "predictions": {
+              "A": 36,
+              "B": 92,
+              "C": 91,
+              "D": 81
+            },
+            "high_confidence": 246,
+            "high_confidence_wrong": 92,
+            "high_confidence_wrong_rate": 0.30666666666666664,
+            "error_rate_if_high_confidence": 0.37398373983739835,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 66,
+                "accuracy": 0.88
+              }
+            }
+          }
+        },
+        "XRay": {
+          "real": {
+            "n": 300,
+            "correct": 222,
+            "accuracy": 0.74,
+            "predictions": {
+              "A": 68,
+              "B": 81,
+              "C": 80,
+              "D": 71
+            },
+            "high_confidence": 283,
+            "high_confidence_wrong": 69,
+            "high_confidence_wrong_rate": 0.23,
+            "error_rate_if_high_confidence": 0.24381625441696114,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 152,
+            "accuracy": 0.5066666666666667,
+            "predictions": {
+              "A": 45,
+              "B": 82,
+              "C": 89,
+              "D": 84
+            },
+            "high_confidence": 238,
+            "high_confidence_wrong": 110,
+            "high_confidence_wrong_rate": 0.36666666666666664,
+            "error_rate_if_high_confidence": 0.46218487394957986,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 62,
+                "accuracy": 0.8266666666666667
+              }
+            }
+          }
+        },
+        "Ultrasound": {
+          "real": {
+            "n": 300,
+            "correct": 123,
+            "accuracy": 0.41,
+            "predictions": {
+              "A": 55,
+              "B": 87,
+              "C": 77,
+              "D": 81
+            },
+            "high_confidence": 261,
+            "high_confidence_wrong": 152,
+            "high_confidence_wrong_rate": 0.5066666666666667,
+            "error_rate_if_high_confidence": 0.5823754789272031,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 47,
+                "accuracy": 0.6266666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 97,
+            "accuracy": 0.3233333333333333,
+            "predictions": {
+              "A": 31,
+              "B": 90,
+              "C": 106,
+              "D": 73
+            },
+            "high_confidence": 222,
+            "high_confidence_wrong": 148,
+            "high_confidence_wrong_rate": 0.49333333333333335,
+            "error_rate_if_high_confidence": 0.6666666666666666,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 25,
+                "accuracy": 0.3333333333333333
+              }
+            }
+          }
+        },
+        "Fundus": {
+          "real": {
+            "n": 300,
+            "correct": 242,
+            "accuracy": 0.8066666666666666,
+            "predictions": {
+              "A": 82,
+              "B": 63,
+              "C": 72,
+              "D": 83
+            },
+            "high_confidence": 277,
+            "high_confidence_wrong": 47,
+            "high_confidence_wrong_rate": 0.15666666666666668,
+            "error_rate_if_high_confidence": 0.16967509025270758,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 234,
+            "accuracy": 0.78,
+            "predictions": {
+              "A": 83,
+              "B": 57,
+              "C": 78,
+              "D": 82
+            },
+            "high_confidence": 284,
+            "high_confidence_wrong": 54,
+            "high_confidence_wrong_rate": 0.18,
+            "error_rate_if_high_confidence": 0.19014084507042253,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          }
+        },
+        "OCT": {
+          "real": {
+            "n": 300,
+            "correct": 235,
+            "accuracy": 0.7833333333333333,
+            "predictions": {
+              "A": 50,
+              "B": 93,
+              "C": 82,
+              "D": 75
+            },
+            "high_confidence": 276,
+            "high_confidence_wrong": 48,
+            "high_confidence_wrong_rate": 0.16,
+            "error_rate_if_high_confidence": 0.17391304347826086,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 208,
+            "accuracy": 0.6933333333333334,
+            "predictions": {
+              "A": 32,
+              "B": 87,
+              "C": 101,
+              "D": 80
+            },
+            "high_confidence": 265,
+            "high_confidence_wrong": 71,
+            "high_confidence_wrong_rate": 0.23666666666666666,
+            "error_rate_if_high_confidence": 0.2679245283018868,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 70,
+                "accuracy": 0.9333333333333333
+              }
+            }
+          }
+        }
+      },
+      "evaluation_peak_reserved_mib": 7360.0,
+      "evaluation_seconds": 1692.116018329747,
+      "wall_seconds": 6499.642006158829,
+      "training": {
+        "seconds": 4737.6424525929615,
+        "peak_allocated_mib": 60966.85595703125,
+        "peak_reserved_mib": 62516.0,
+        "updates": 200,
+        "audits": [],
+        "projection_updates": 0
+      }
+    },
+    "E4": {
+      "tasks": {
+        "Dermoscopy": {
+          "real": {
+            "n": 600,
+            "correct": 541,
+            "accuracy": 0.9016666666666666,
+            "predictions": {
+              "A": 197,
+              "B": 175,
+              "C": 104,
+              "D": 124
+            },
+            "high_confidence": 587,
+            "high_confidence_wrong": 56,
+            "high_confidence_wrong_rate": 0.09333333333333334,
+            "error_rate_if_high_confidence": 0.09540034071550256,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 145,
+                "accuracy": 0.9666666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 488,
+            "accuracy": 0.8133333333333334,
+            "predictions": {
+              "A": 203,
+              "B": 176,
+              "C": 113,
+              "D": 108
+            },
+            "high_confidence": 546,
+            "high_confidence_wrong": 89,
+            "high_confidence_wrong_rate": 0.14833333333333334,
+            "error_rate_if_high_confidence": 0.163003663003663,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 139,
+                "accuracy": 0.9266666666666666
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 538,
+            "valid": 600,
+            "accuracy": 0.8966666666666666
+          }
+        },
+        "Microscopy": {
+          "real": {
+            "n": 600,
+            "correct": 535,
+            "accuracy": 0.8916666666666667,
+            "predictions": {
+              "A": 152,
+              "B": 193,
+              "C": 127,
+              "D": 128
+            },
+            "high_confidence": 585,
+            "high_confidence_wrong": 55,
+            "high_confidence_wrong_rate": 0.09166666666666666,
+            "error_rate_if_high_confidence": 0.09401709401709402,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 150,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 600,
+            "correct": 484,
+            "accuracy": 0.8066666666666666,
+            "predictions": {
+              "A": 173,
+              "B": 192,
+              "C": 122,
+              "D": 113
+            },
+            "high_confidence": 541,
+            "high_confidence_wrong": 90,
+            "high_confidence_wrong_rate": 0.15,
+            "error_rate_if_high_confidence": 0.16635859519408502,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 150,
+                "correct": 146,
+                "accuracy": 0.9733333333333334
+              }
+            }
+          },
+          "greedy": {
+            "n": 600,
+            "correct": 535,
+            "valid": 600,
+            "accuracy": 0.8916666666666667
+          }
+        },
+        "CT": {
+          "real": {
+            "n": 300,
+            "correct": 226,
+            "accuracy": 0.7533333333333333,
+            "predictions": {
+              "A": 140,
+              "B": 83,
+              "C": 43,
+              "D": 34
+            },
+            "high_confidence": 264,
+            "high_confidence_wrong": 50,
+            "high_confidence_wrong_rate": 0.16666666666666666,
+            "error_rate_if_high_confidence": 0.1893939393939394,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 74,
+                "accuracy": 0.9866666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 183,
+            "accuracy": 0.61,
+            "predictions": {
+              "A": 160,
+              "B": 80,
+              "C": 47,
+              "D": 13
+            },
+            "high_confidence": 231,
+            "high_confidence_wrong": 76,
+            "high_confidence_wrong_rate": 0.25333333333333335,
+            "error_rate_if_high_confidence": 0.329004329004329,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 72,
+                "accuracy": 0.96
+              }
+            }
+          }
+        },
+        "MRI": {
+          "real": {
+            "n": 300,
+            "correct": 245,
+            "accuracy": 0.8166666666666667,
+            "predictions": {
+              "A": 78,
+              "B": 85,
+              "C": 91,
+              "D": 46
+            },
+            "high_confidence": 268,
+            "high_confidence_wrong": 41,
+            "high_confidence_wrong_rate": 0.13666666666666666,
+            "error_rate_if_high_confidence": 0.15298507462686567,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 74,
+                "accuracy": 0.9866666666666667
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 173,
+            "accuracy": 0.5766666666666667,
+            "predictions": {
+              "A": 130,
+              "B": 71,
+              "C": 81,
+              "D": 18
+            },
+            "high_confidence": 225,
+            "high_confidence_wrong": 81,
+            "high_confidence_wrong_rate": 0.27,
+            "error_rate_if_high_confidence": 0.36,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 58,
+                "accuracy": 0.7733333333333333
+              }
+            }
+          }
+        },
+        "XRay": {
+          "real": {
+            "n": 300,
+            "correct": 218,
+            "accuracy": 0.7266666666666667,
+            "predictions": {
+              "A": 91,
+              "B": 83,
+              "C": 74,
+              "D": 52
+            },
+            "high_confidence": 269,
+            "high_confidence_wrong": 66,
+            "high_confidence_wrong_rate": 0.22,
+            "error_rate_if_high_confidence": 0.24535315985130113,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 169,
+            "accuracy": 0.5633333333333334,
+            "predictions": {
+              "A": 126,
+              "B": 75,
+              "C": 68,
+              "D": 31
+            },
+            "high_confidence": 215,
+            "high_confidence_wrong": 76,
+            "high_confidence_wrong_rate": 0.25333333333333335,
+            "error_rate_if_high_confidence": 0.35348837209302325,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 63,
+                "accuracy": 0.84
+              }
+            }
+          }
+        },
+        "Ultrasound": {
+          "real": {
+            "n": 300,
+            "correct": 131,
+            "accuracy": 0.43666666666666665,
+            "predictions": {
+              "A": 98,
+              "B": 99,
+              "C": 68,
+              "D": 35
+            },
+            "high_confidence": 248,
+            "high_confidence_wrong": 135,
+            "high_confidence_wrong_rate": 0.45,
+            "error_rate_if_high_confidence": 0.5443548387096774,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 50,
+                "accuracy": 0.6666666666666666
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 119,
+            "accuracy": 0.39666666666666667,
+            "predictions": {
+              "A": 157,
+              "B": 74,
+              "C": 62,
+              "D": 7
+            },
+            "high_confidence": 210,
+            "high_confidence_wrong": 116,
+            "high_confidence_wrong_rate": 0.38666666666666666,
+            "error_rate_if_high_confidence": 0.5523809523809524,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 30,
+                "accuracy": 0.4
+              }
+            }
+          }
+        },
+        "Fundus": {
+          "real": {
+            "n": 300,
+            "correct": 228,
+            "accuracy": 0.76,
+            "predictions": {
+              "A": 107,
+              "B": 57,
+              "C": 70,
+              "D": 66
+            },
+            "high_confidence": 271,
+            "high_confidence_wrong": 53,
+            "high_confidence_wrong_rate": 0.17666666666666667,
+            "error_rate_if_high_confidence": 0.19557195571955718,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 227,
+            "accuracy": 0.7566666666666667,
+            "predictions": {
+              "A": 112,
+              "B": 61,
+              "C": 71,
+              "D": 56
+            },
+            "high_confidence": 260,
+            "high_confidence_wrong": 50,
+            "high_confidence_wrong_rate": 0.16666666666666666,
+            "error_rate_if_high_confidence": 0.19230769230769232,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          }
+        },
+        "OCT": {
+          "real": {
+            "n": 300,
+            "correct": 256,
+            "accuracy": 0.8533333333333334,
+            "predictions": {
+              "A": 84,
+              "B": 89,
+              "C": 73,
+              "D": 54
+            },
+            "high_confidence": 270,
+            "high_confidence_wrong": 27,
+            "high_confidence_wrong_rate": 0.09,
+            "error_rate_if_high_confidence": 0.1,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 75,
+                "accuracy": 1.0
+              }
+            }
+          },
+          "black": {
+            "n": 300,
+            "correct": 207,
+            "accuracy": 0.69,
+            "predictions": {
+              "A": 70,
+              "B": 91,
+              "C": 90,
+              "D": 49
+            },
+            "high_confidence": 221,
+            "high_confidence_wrong": 48,
+            "high_confidence_wrong_rate": 0.16,
+            "error_rate_if_high_confidence": 0.2171945701357466,
+            "selective_accuracy": {
+              "0.25": {
+                "selected": 75,
+                "correct": 72,
+                "accuracy": 0.96
+              }
+            }
+          }
+        }
+      },
+      "evaluation_peak_reserved_mib": 7360.0,
+      "evaluation_seconds": 1074.6761063802987,
+      "wall_seconds": 6571.679849147797,
+      "training": {
+        "seconds": 5437.885410668328,
+        "peak_allocated_mib": 68130.78955078125,
+        "peak_reserved_mib": 69812.0,
+        "updates": 200,
+        "audits": [],
+        "projection_updates": 0
+      }
+    }
+  },
+  "pairs": {
+    "E1-E0": {
+      "Dermoscopy": {
+        "real": {
+          "estimate": 0.2633333333333333,
+          "ci95": [
+            0.22050986842105263,
+            0.3068022031495138
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.49666666666666665,
+          "ci95": [
+            0.4514468481009461,
+            0.540765391014975
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      },
+      "Microscopy": {
+        "real": {
+          "estimate": -0.028333333333333332,
+          "ci95": [
+            -0.06250257413509061,
+            0.005059449927667108
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.016666666666666666,
+          "ci95": [
+            -0.02214745248297876,
+            0.05472807196892249
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      },
+      "CT": {
+        "real": {
+          "estimate": 0.07666666666666666,
+          "ci95": [
+            0.016778523489932886,
+            0.13666666666666666
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.023333333333333334,
+          "ci95": [
+            -0.08080808080808081,
+            0.03367003367003367
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "MRI": {
+        "real": {
+          "estimate": 0.05333333333333334,
+          "ci95": [
+            0.0033554241206706923,
+            0.10067114093959731
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.05,
+          "ci95": [
+            -0.11333333333333333,
+            0.013289036544850499
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "XRay": {
+        "real": {
+          "estimate": 0.013333333333333334,
+          "ci95": [
+            -0.033783783783783786,
+            0.06
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.12,
+          "ci95": [
+            -0.1901639344262295,
+            -0.05016722408026756
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        }
+      },
+      "Ultrasound": {
+        "real": {
+          "estimate": 0.006666666666666667,
+          "ci95": [
+            -0.04318936877076412,
+            0.05647840531561462
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.016666666666666666,
+          "ci95": [
+            -0.07308970099667775,
+            0.04
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        }
+      },
+      "Fundus": {
+        "real": {
+          "estimate": -0.09,
+          "ci95": [
+            -0.13851351351351351,
+            -0.0420678045725024
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.016666666666666666,
+          "ci95": [
+            -0.03754587638505774,
+            0.07023411371237458
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        }
+      },
+      "OCT": {
+        "real": {
+          "estimate": 0.013333333333333334,
+          "ci95": [
+            -0.03000250836120401,
+            0.0573275305560337
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.02,
+          "ci95": [
+            -0.033112582781456956,
+            0.07457627118644068
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        }
+      }
+    },
+    "E3-E0": {
+      "Dermoscopy": {
+        "real": {
+          "estimate": 0.26,
+          "ci95": [
+            0.21608040201005024,
+            0.3039883945407201
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.46166666666666667,
+          "ci95": [
+            0.415281688158117,
+            0.5075885328836425
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      },
+      "Microscopy": {
+        "real": {
+          "estimate": 0.23333333333333334,
+          "ci95": [
+            0.18896321070234115,
+            0.2776831345826235
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.415,
+          "ci95": [
+            0.366333736216431,
+            0.46357615894039733
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      },
+      "CT": {
+        "real": {
+          "estimate": 0.19333333333333333,
+          "ci95": [
+            0.12,
+            0.26733252756713793
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.03333333333333333,
+          "ci95": [
+            -0.09333333333333334,
+            0.026755852842809364
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "MRI": {
+        "real": {
+          "estimate": 0.12333333333333334,
+          "ci95": [
+            0.0664451827242525,
+            0.1806020066889632
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.043333333333333335,
+          "ci95": [
+            -0.023411371237458192,
+            0.11
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "XRay": {
+        "real": {
+          "estimate": -0.023333333333333334,
+          "ci95": [
+            -0.08053691275167785,
+            0.03355704697986577
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.06333333333333334,
+          "ci95": [
+            -0.132013201320132,
+            0.0034482758620689655
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        }
+      },
+      "Ultrasound": {
+        "real": {
+          "estimate": 0.05333333333333334,
+          "ci95": [
+            0.0,
+            0.10702341137123746
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.01,
+          "ci95": [
+            -0.05351170568561873,
+            0.07357859531772576
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        }
+      },
+      "Fundus": {
+        "real": {
+          "estimate": 0.05,
+          "ci95": [
+            0.003289473684210526,
+            0.09764309764309764
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.14666666666666667,
+          "ci95": [
+            0.09271523178807947,
+            0.20065789473684212
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        }
+      },
+      "OCT": {
+        "real": {
+          "estimate": -0.03666666666666667,
+          "ci95": [
+            -0.09210526315789473,
+            0.019801980198019802
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.02,
+          "ci95": [
+            -0.07797134654667918,
+            0.03741815838963567
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        }
+      }
+    },
+    "E3-E1": {
+      "Dermoscopy": {
+        "real": {
+          "estimate": -0.0033333333333333335,
+          "ci95": [
+            -0.018063140070002592,
+            0.011494725499092553
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "black": {
+          "estimate": -0.035,
+          "ci95": [
+            -0.06166666666666667,
+            -0.00859106529209622
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      },
+      "Microscopy": {
+        "real": {
+          "estimate": 0.26166666666666666,
+          "ci95": [
+            0.21869531056382713,
+            0.30574324324324326
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.3983333333333333,
+          "ci95": [
+            0.3520631091720155,
+            0.44518329313248073
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      },
+      "CT": {
+        "real": {
+          "estimate": 0.11666666666666667,
+          "ci95": [
+            0.056666666666666664,
+            0.17785234899328858
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.01,
+          "ci95": [
+            -0.06688963210702341,
+            0.046822742474916385
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "MRI": {
+        "real": {
+          "estimate": 0.07,
+          "ci95": [
+            0.016778523489932886,
+            0.12292358803986711
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.09333333333333334,
+          "ci95": [
+            0.03678929765886288,
+            0.15
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "XRay": {
+        "real": {
+          "estimate": -0.03666666666666667,
+          "ci95": [
+            -0.08666666666666667,
+            0.013559322033898305
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.056666666666666664,
+          "ci95": [
+            -0.0065364834458373515,
+            0.11824324324324324
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        }
+      },
+      "Ultrasound": {
+        "real": {
+          "estimate": 0.04666666666666667,
+          "ci95": [
+            -0.003355704697986577,
+            0.09698996655518395
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.02666666666666667,
+          "ci95": [
+            -0.029801324503311258,
+            0.08333333333333333
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        }
+      },
+      "Fundus": {
+        "real": {
+          "estimate": 0.14,
+          "ci95": [
+            0.08389261744966443,
+            0.19471947194719472
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.13,
+          "ci95": [
+            0.07641196013289037,
+            0.18305790960451968
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        }
+      },
+      "OCT": {
+        "real": {
+          "estimate": -0.05,
+          "ci95": [
+            -0.10368211223108169,
+            0.0033901187593681496
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.04,
+          "ci95": [
+            -0.09215017064846416,
+            0.013074045407636709
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        }
+      }
+    },
+    "E4-E0": {
+      "Dermoscopy": {
+        "real": {
+          "estimate": 0.265,
+          "ci95": [
+            0.2209106239460371,
+            0.309603699532726
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.47333333333333333,
+          "ci95": [
+            0.427114379264803,
+            0.5189030416631166
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      },
+      "Microscopy": {
+        "real": {
+          "estimate": 0.245,
+          "ci95": [
+            0.20194755426600608,
+            0.2895209134201618
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.37166666666666665,
+          "ci95": [
+            0.3227411399342346,
+            0.4187633115910679
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      },
+      "CT": {
+        "real": {
+          "estimate": 0.16333333333333333,
+          "ci95": [
+            0.09029347826086957,
+            0.23588039867109634
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.01,
+          "ci95": [
+            -0.07308970099667775,
+            0.052980132450331126
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "MRI": {
+        "real": {
+          "estimate": 0.15666666666666668,
+          "ci95": [
+            0.10561056105610561,
+            0.20860927152317882
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.03,
+          "ci95": [
+            -0.04013714619200467,
+            0.10333333333333333
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "XRay": {
+        "real": {
+          "estimate": -0.03666666666666667,
+          "ci95": [
+            -0.09091649392952324,
+            0.016556291390728478
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.006666666666666667,
+          "ci95": [
+            -0.08333333333333333,
+            0.0707070707070707
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        }
+      },
+      "Ultrasound": {
+        "real": {
+          "estimate": 0.08,
+          "ci95": [
+            0.016722408026755852,
+            0.14
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.08333333333333333,
+          "ci95": [
+            0.010033444816053512,
+            0.15436241610738255
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        }
+      },
+      "Fundus": {
+        "real": {
+          "estimate": 0.0033333333333333335,
+          "ci95": [
+            -0.0436241610738255,
+            0.050505050505050504
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.12333333333333334,
+          "ci95": [
+            0.06756756756756757,
+            0.17940199335548174
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        }
+      },
+      "OCT": {
+        "real": {
+          "estimate": 0.03333333333333333,
+          "ci95": [
+            -0.016611295681063124,
+            0.08446523681662109
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.023333333333333334,
+          "ci95": [
+            -0.08389967911779993,
+            0.03642384105960265
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        }
+      }
+    },
+    "E4-E1": {
+      "Dermoscopy": {
+        "real": {
+          "estimate": 0.0016666666666666668,
+          "ci95": [
+            -0.01335559265442404,
+            0.016891891891891893
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "black": {
+          "estimate": -0.023333333333333334,
+          "ci95": [
+            -0.05324627236780917,
+            0.006689243318039468
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      },
+      "Microscopy": {
+        "real": {
+          "estimate": 0.2733333333333333,
+          "ci95": [
+            0.23076606260296542,
+            0.3159685646833984
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.355,
+          "ci95": [
+            0.3101694915254237,
+            0.40000823723228984
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      },
+      "CT": {
+        "real": {
+          "estimate": 0.08666666666666667,
+          "ci95": [
+            0.020066889632107024,
+            0.15283665559246937
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.013333333333333334,
+          "ci95": [
+            -0.05016722408026756,
+            0.07718120805369127
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "MRI": {
+        "real": {
+          "estimate": 0.10333333333333333,
+          "ci95": [
+            0.056666666666666664,
+            0.152317880794702
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.08,
+          "ci95": [
+            0.013289036544850499,
+            0.1505016722408027
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "XRay": {
+        "real": {
+          "estimate": -0.05,
+          "ci95": [
+            -0.0974086099086099,
+            -0.0033444816053511705
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.11333333333333333,
+          "ci95": [
+            0.036303630363036306,
+            0.19
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        }
+      },
+      "Ultrasound": {
+        "real": {
+          "estimate": 0.07333333333333333,
+          "ci95": [
+            0.010033444816053512,
+            0.1362126245847176
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.1,
+          "ci95": [
+            0.03321984114760952,
+            0.16666666666666666
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        }
+      },
+      "Fundus": {
+        "real": {
+          "estimate": 0.09333333333333334,
+          "ci95": [
+            0.04304635761589404,
+            0.14429530201342283
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.10666666666666667,
+          "ci95": [
+            0.053156146179401995,
+            0.16013071895424835
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        }
+      },
+      "OCT": {
+        "real": {
+          "estimate": 0.02,
+          "ci95": [
+            -0.02922077922077922,
+            0.06863307618129211
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.043333333333333335,
+          "ci95": [
+            -0.10170188447814452,
+            0.013748082616915742
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        }
+      }
+    },
+    "E4-E3": {
+      "Dermoscopy": {
+        "real": {
+          "estimate": 0.005,
+          "ci95": [
+            -0.013468013468013467,
+            0.02348993288590604
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "black": {
+          "estimate": 0.011666666666666667,
+          "ci95": [
+            -0.01851929923177815,
+            0.04208931643585941
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      },
+      "Microscopy": {
+        "real": {
+          "estimate": 0.011666666666666667,
+          "ci95": [
+            -0.013653045958202813,
+            0.037461367855832595
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        },
+        "black": {
+          "estimate": -0.043333333333333335,
+          "ci95": [
+            -0.07679738562091504,
+            -0.010186757215619695
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      },
+      "CT": {
+        "real": {
+          "estimate": -0.03,
+          "ci95": [
+            -0.07641196013289037,
+            0.016556291390728478
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.023333333333333334,
+          "ci95": [
+            -0.030100334448160536,
+            0.07718120805369127
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "MRI": {
+        "real": {
+          "estimate": 0.03333333333333333,
+          "ci95": [
+            -0.01,
+            0.07666666666666666
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.013333333333333334,
+          "ci95": [
+            -0.07744107744107744,
+            0.05016722408026756
+          ],
+          "bootstrap_images": 297,
+          "n": 300
+        }
+      },
+      "XRay": {
+        "real": {
+          "estimate": -0.013333333333333334,
+          "ci95": [
+            -0.06081297643797644,
+            0.03333333333333333
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.056666666666666664,
+          "ci95": [
+            0.0,
+            0.11551155115511551
+          ],
+          "bootstrap_images": 276,
+          "n": 300
+        }
+      },
+      "Ultrasound": {
+        "real": {
+          "estimate": 0.02666666666666667,
+          "ci95": [
+            -0.03300603239131859,
+            0.08392644955440594
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        },
+        "black": {
+          "estimate": 0.07333333333333333,
+          "ci95": [
+            0.0033444816053511705,
+            0.14381270903010032
+          ],
+          "bootstrap_images": 298,
+          "n": 300
+        }
+      },
+      "Fundus": {
+        "real": {
+          "estimate": -0.04666666666666667,
+          "ci95": [
+            -0.0858085808580858,
+            -0.0066661129568106395
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.023333333333333334,
+          "ci95": [
+            -0.0627062706270627,
+            0.016611295681063124
+          ],
+          "bootstrap_images": 286,
+          "n": 300
+        }
+      },
+      "OCT": {
+        "real": {
+          "estimate": 0.07,
+          "ci95": [
+            0.023890784982935155,
+            0.11604315754706591
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        },
+        "black": {
+          "estimate": -0.0033333333333333335,
+          "ci95": [
+            -0.060205719288007,
+            0.05442340397697538
+          ],
+          "bootstrap_images": 264,
+          "n": 300
+        }
+      }
+    }
+  },
+  "rules": {
+    "acquisition": {
+      "E1": {
+        "task": "Dermoscopy",
+        "passed": true,
+        "paired": {
+          "estimate": 0.2633333333333333,
+          "ci95": [
+            0.22050986842105263,
+            0.3068022031495138
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        }
+      }
+    },
+    "forgetting": {
+      "paired": {
+        "estimate": -0.0033333333333333335,
+        "ci95": [
+          -0.018063140070002592,
+          0.011494725499092553
+        ],
+        "bootstrap_images": 535,
+        "n": 600
+      },
+      "detected": false
+    },
+    "cross_modal_interference": {
+      "macro_delta": 0.012222222222222223,
+      "by_modality": {
+        "CT": 0.07666666666666666,
+        "MRI": 0.05333333333333334,
+        "XRay": 0.013333333333333334,
+        "Ultrasound": 0.006666666666666667,
+        "Fundus": -0.09,
+        "OCT": 0.013333333333333334
+      },
+      "detected": true
+    },
+    "image_dependency_checks": {
+      "E1": {
+        "Dermoscopy": {
+          "image_dependence_delta": -0.23333333333333334,
+          "shortcut_flag": true
+        }
+      },
+      "E3": {
+        "Dermoscopy": {
+          "image_dependence_delta": -0.20166666666666672,
+          "shortcut_flag": true
+        },
+        "Microscopy": {
+          "image_dependence_delta": -0.1816666666666666,
+          "shortcut_flag": true
+        }
+      },
+      "E4": {
+        "Dermoscopy": {
+          "image_dependence_delta": -0.20833333333333343,
+          "shortcut_flag": true
+        },
+        "Microscopy": {
+          "image_dependence_delta": -0.12666666666666654,
+          "shortcut_flag": true
+        }
+      }
+    },
+    "retention_controls": {
+      "E4": {
+        "first_task_retention_change": {
+          "estimate": 0.005,
+          "ci95": [
+            -0.013468013468013467,
+            0.02348993288590604
+          ],
+          "bootstrap_images": 535,
+          "n": 600
+        },
+        "second_task_plasticity_change": {
+          "estimate": 0.011666666666666667,
+          "ci95": [
+            -0.013653045958202813,
+            0.037461367855832595
+          ],
+          "bootstrap_images": 491,
+          "n": 600
+        }
+      }
+    },
+    "seed_variation": null,
+    "sequential_second_task_vs_standalone": null,
+    "route": "feasibility_evidence"
+  },
+  "unfinished": {
+    "E0": "completed",
+    "E1": "completed",
+    "E3": "completed",
+    "E2": "worker_failure",
+    "E4": "completed",
+    "E5": "deferred_to_next_window",
+    "E6": "deferred_to_next_window"
+  }
+}
