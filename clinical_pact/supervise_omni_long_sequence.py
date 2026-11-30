@@ -66,10 +66,14 @@ def run(out):
         rows = read(path / 'train/timing.json') if i else []
         summaries[i]['timing'] = timing(rows, read(path / 'status.json')['phases'], evaluation)
 
-    start = time.time()
-    deadline = start + cfg['sequence_wall_seconds']
-    with (out / 'clock.json').open('x') as stream:
-        json.dump({'started': start, 'deadline': deadline}, stream)
+    clock = out / 'clock.json'
+    if clock.exists():
+        deadline = read(clock)['deadline']
+    else:
+        start = time.time()
+        deadline = start + cfg['sequence_wall_seconds']
+        with clock.open('x') as stream:
+            json.dump({'started': start, 'deadline': deadline}, stream)
     resource.setrlimit(resource.RLIMIT_FSIZE, (10_000_000_000, 10_000_000_000))
     active = None
 
@@ -172,6 +176,9 @@ def run(out):
         raise ValueError('the E3 endpoint checkpoint is unavailable')
     active = 'acceptance'
     report = launch(out / 'check', 3, model, acceptance=True)
+    setup_receipt = out / 'initial_setup/attempts.json'
+    if setup_receipt.exists():
+        report['interpreter_setup_failures'] = read(setup_receipt)
     directory = out / 'public' / 'acceptance'
     directory.mkdir(mode=0o700, parents=True)
     write_json(directory / 'omni_long_sequence_acceptance.json', report)
