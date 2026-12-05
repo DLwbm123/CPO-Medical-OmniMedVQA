@@ -1,0 +1,56 @@
+{
+  "scope": "Exploratory unlabeled test-time adaptation, with fixed fresh held-out images",
+  "tasks": [
+    "XRay",
+    "Fundus"
+  ],
+  "seed": 100,
+  "split_seed": 4317,
+  "holdout_min_questions": 600,
+  "updates": 200,
+  "train_questions": 800,
+  "acceptance_updates": 3,
+  "checkpoint": "Qwen2.5-VL-3B-Instruct, unadapted local base",
+  "training": "Use pilot_protocol.json's full-parameter TTRL arm unchanged in objective and effective budget, on one GPU. Reset and sequential share the deterministic XRay endpoint; Fundus restarts from base or inherits XRay respectively.",
+  "legal_choice": {
+    "prompt": "reason",
+    "assistant_prefix": "\\boxed{",
+    "confidence_cutoff": 0.9,
+    "selective_coverages": [
+      0.25
+    ]
+  },
+  "bootstrap_seed": 100,
+  "bootstrap_samples": 10000,
+  "gain_minimum": 0.05,
+  "retention_drop_minimum": 0.05,
+  "reporting": "Real and black forced choice and one fixed nonzero choice rotation, with gold remapped. Frozen Maj@16 uses real-image sampled reasoning; ties and no valid winner are wrong. Report paired changes and confidence errors. Both Fundus branches run even if XRay misses the exploratory gain threshold. Label visual-gap and rotation contrasts as diagnostics.",
+  "gpu_order": [
+    5,
+    4
+  ],
+  "training_min_free_mib": 71680,
+  "evaluation_min_free_mib": 18000,
+  "max_wall_seconds": 85800,
+  "output_guard_bytes": 42000000000,
+  "publication": "Aggregates only. No IDs, images, questions, labels, training votes, or per-question predictions.",
+  "split_summary": {
+    "XRay": {
+      "adaptation_questions": 800,
+      "holdout_questions": 601,
+      "holdout_images": 483,
+      "excluded_heldout_image_rows": 601,
+      "historical_evaluation_and_stream_image_overlap": 0,
+      "adaptation_evaluation_image_overlap": 0
+    },
+    "Fundus": {
+      "adaptation_questions": 800,
+      "holdout_questions": 600,
+      "holdout_images": 565,
+      "excluded_heldout_image_rows": 600,
+      "historical_evaluation_and_stream_image_overlap": 0,
+      "adaptation_evaluation_image_overlap": 0
+    }
+  },
+  "holdout_exclusions": "Exclude validation/test images and the recorded prior supervised streams and Fundus TTRL pilot exposures. Reserve whole image groups from the original training partitions before sampling the two redacted adaptation streams."
+}
