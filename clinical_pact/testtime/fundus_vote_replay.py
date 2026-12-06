@@ -238,7 +238,14 @@ def report(run, result, stem):
             s = subsets['logged_late_wrong_a']
             lines.append(f'| {arms[arm]} | {s.get("original_wrong_a",0)} | {s.get("wrong_a_rotation_count",0)} | '
                          f'{s.get("wrong_a_follow_position",0)} | {s.get("wrong_a_follow_content",0)} |')
-        lines.extend(['', '字母 A 与首位在此设计中同时变化，结果无法拆开两者。终点重投反映终点行为，实际训练日志来自逐步变化的检查点。'])
+        lines.extend(['', '| 同一 133 题的全部非零轮转 | 继续选字母 A | 跟随原 A 内容 |',
+                      '|---|---:|---:|'])
+        for arm, subsets in result['rotation'].items():
+            s = subsets['logged_late_wrong_a']
+            n = s['rotated_count']
+            lines.append(f'| {arms[arm]} | {s.get("a_on_rotations",0)}/{n} | '
+                         f'{s.get("original_a_content_on_rotations",0)}/{n} |')
+        lines.extend(['', '字母 A 始终对应首位，结果无法拆开两者。终点重投反映终点行为，实际训练日志来自逐步变化的检查点。'])
     path = run / f'FUNDUS_VOTE_REPLAY_{stem.upper()}_ZH.md'
     temp = path.with_suffix('.tmp')
     temp.write_text('\n'.join(lines)+'\n')
