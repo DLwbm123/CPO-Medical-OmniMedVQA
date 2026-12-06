@@ -1,0 +1,17 @@
+{
+  "cohort": "the 800 Fundus adaptation questions from run37, in their original 200-step order",
+  "branches": {"reset": "base", "sequential": "xray"},
+  "windows": [[1, 10], [1, 100], [101, 200]],
+  "seed": 100,
+  "bootstrap_seed": 100,
+  "bootstrap_samples": 10000,
+  "vote_cutoff": 15,
+  "sampling": "Original reasoning prompt, 16 newly sampled responses per prompt with run37 pilot sampling options and deterministic matched per-question seeds. Saved original rollouts are not recreated.",
+  "rotations": "For all 800 questions and all four checkpoints, score all cyclic rotations including the original order using sixteen votes in each view. The late sequential logged wrong-A cohort is set by steps 101–200, gold other than A, and at least 15 logged votes for A. On endpoint re-probes also report A persistence conditional on original-view A reappearing.",
+  "frozen_comparison": "At each start checkpoint, compare fresh original-order vote accuracy and wrong-consensus frequency with its corresponding recorded online branch, paired on resolved image path.",
+  "gpu_order": [4, 5],
+  "minimum_free_mib": 20480,
+  "max_wall_seconds": 43200,
+  "output_guard_bytes": 2000000000,
+  "publication": "Aggregate metrics and report only; question IDs, answers, logs and model weights remain private."
+}
